@@ -39,4 +39,15 @@ dependencies {
     testImplementation(libs.junit)
     androidTestImplementation(libs.espresso.core)
     androidTestImplementation(libs.ext.junit)
+
+    // Database lokal
+    implementation("androidx.room:room-runtime:2.6.1")
+    annotationProcessor("androidx.room:room-compiler:2.6.1")
+
+    // Tampilkan foto
+    implementation("com.github.bumptech.glide:glide:4.16.0")
+
+    // GPS dan Maps (dipakai di tahap berikutnya)
+    implementation("com.google.android.gms:play-services-location:21.3.0")
+    implementation("com.google.android.gms:play-services-maps:18.2.0")
 }
