@@ -143,6 +143,26 @@ public class AddEditPropertyActivity extends AppCompatActivity {
         btnSave.setOnClickListener(v -> save());
         btnDelete.setOnClickListener(v -> confirmDelete());
         btnLocation.setOnClickListener(v -> checkPermissionAndGetLocation());
+        // Pilih lokasi lewat peta / pencarian alamat
+        ActivityResultLauncher<Intent> pickMapLauncher = registerForActivityResult(
+                new ActivityResultContracts.StartActivityForResult(), result -> {
+                    if (result.getResultCode() == RESULT_OK && result.getData() != null) {
+                        Intent d = result.getData();
+                        latitude = d.getDoubleExtra(LocationPickerActivity.EXTRA_LAT, 0);
+                        longitude = d.getDoubleExtra(LocationPickerActivity.EXTRA_LNG, 0);
+                        String addr = d.getStringExtra(LocationPickerActivity.EXTRA_ADDRESS);
+                        if (addr != null && !addr.isEmpty()) etAddress.setText(addr);
+                        showCoordinates();
+                    }
+                });
+
+        findViewById(R.id.btnPickMap).setOnClickListener(v -> {
+            Intent i = new Intent(this, LocationPickerActivity.class);
+            i.putExtra(LocationPickerActivity.EXTRA_LAT, latitude);
+            i.putExtra(LocationPickerActivity.EXTRA_LNG, longitude);
+            i.putExtra(LocationPickerActivity.EXTRA_ADDRESS, etAddress.getText().toString());
+            pickMapLauncher.launch(i);
+        });
     }
 
     private void fillForm() {

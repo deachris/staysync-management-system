@@ -22,6 +22,9 @@ public interface RoomUnitDao {
     @Query("SELECT * FROM rooms WHERE propertyId = :propertyId")
     List<RoomUnit> getByProperty(int propertyId);
 
+    @Query("SELECT * FROM rooms WHERE id = :id LIMIT 1")
+    RoomUnit getById(int id);
+
     @Query("DELETE FROM rooms WHERE propertyId = :propertyId")
     void deleteByProperty(int propertyId);
 }

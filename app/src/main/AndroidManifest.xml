@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
@@ -18,13 +20,17 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.Staysync">
+
+        <meta-data
+            android:name="com.google.android.geo.API_KEY"
+            android:value="${MAPS_API_KEY}" />
+
         <activity
             android:name=".activity.LoginActivity"
             android:exported="true"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
-
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
@@ -34,9 +40,6 @@
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".activity.OwnerHomeActivity"
-            android:exported="false" />
-        <activity
-            android:name=".activity.GuestHomeActivity"
             android:exported="false" />
         <activity
             android:name=".activity.AddEditPropertyActivity"
@@ -49,6 +52,29 @@
         <activity
             android:name=".activity.RoomMediaActivity"
             android:exported="false" />
+
+        <!-- Tahap B: sisi pengunjung -->
+        <activity
+            android:name=".activity.GuestHomeActivity"
+            android:exported="false" />
+        <activity
+            android:name=".activity.PropertyDetailActivity"
+            android:exported="false" />
+        <activity
+            android:name=".activity.GuestMapActivity"
+            android:exported="false" />
+        <activity
+            android:name=".activity.BookingActivity"
+            android:exported="false" />
+        <activity
+            android:name=".activity.BookingHistoryActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".activity.LocationPickerActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustPan" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -58,7 +84,6 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths" />
         </provider>
-
 
     </application>
 
