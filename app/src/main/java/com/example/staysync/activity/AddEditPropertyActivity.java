@@ -189,6 +189,8 @@ public class AddEditPropertyActivity extends AppCompatActivity {
         }
 
         btnRooms.setVisibility(View.VISIBLE);
+        View divider = findViewById(R.id.dividerRooms);
+        if (divider != null) divider.setVisibility(View.VISIBLE);
         btnRooms.setOnClickListener(v -> {
             Intent i = new Intent(this, RoomListActivity.class);
             i.putExtra("property_id", current.id);

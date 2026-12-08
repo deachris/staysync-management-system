@@ -1,13 +1,35 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="blue_primary">#1565C0</color>
-    <color name="blue_dark">#0D47A1</color>
-    <color name="blue_light">#E3F2FD</color>
-    <color name="blue_soft">#BBDEFB</color>
-    <color name="yellow">#FFC107</color>
-    <color name="yellow_dark">#FFA000</color>
-    <color name="navy">#0B1F3A</color>
-    <color name="gray_text">#5F6B7A</color>
+    <!-- Redesign Palette -->
+    <color name="bg_start">#EAF2FF</color>
+    <color name="bg_mid">#DDE8FF</color>
+    <color name="bg_end">#D3F1F0</color>
+
+    <color name="primary_start">#6C8FE8</color>
+    <color name="primary_end">#5CC8C8</color>
+    <color name="primary">#6C8FE8</color>
+
+    <color name="text_primary">#2B3A67</color>
+    <color name="text_secondary">#8A94A6</color>
+
+    <color name="surface_glass">#D9FFFFFF</color>
+    <color name="accent_gold">#F5C86A</color>
+    <color name="accent_lavender">#B9A7F0</color>
+
+    <color name="error">#EF4444</color>
+    <color name="success">#10B981</color>
+    <color name="warning">#F59E0B</color>
+
+    <!-- Backward-compatible aliases for existing layouts before screen redesign -->
+    <color name="blue_primary">#6C8FE8</color>
+    <color name="blue_dark">#5CC8C8</color>
+    <color name="blue_light">#EAF2FF</color>
+    <color name="blue_soft">#DDE8FF</color>
+    <color name="navy">#2B3A67</color>
+    <color name="yellow">#F5C86A</color>
+    <color name="gray_text">#8A94A6</color>
+
     <color name="white">#FFFFFF</color>
     <color name="black">#000000</color>
+    <color name="transparent">#00000000</color>
 </resources>

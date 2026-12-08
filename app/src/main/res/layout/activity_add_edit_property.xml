@@ -3,20 +3,19 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/blue_light"
+    android:background="@drawable/bg_app"
     android:orientation="vertical">
 
     <!-- HEADER + TOMBOL BACK -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@drawable/bg_header"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="16dp"
         android:paddingTop="48dp"
-        android:paddingEnd="24dp"
-        android:paddingBottom="28dp">
+        android:paddingEnd="20dp"
+        android:paddingBottom="20dp">
 
         <ImageView
             android:id="@+id/btnBack"
@@ -25,7 +24,8 @@
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="Kembali"
             android:padding="8dp"
-            android:src="@drawable/ic_back" />
+            android:src="@drawable/ic_back"
+            app:tint="@color/text_primary" />
 
         <TextView
             android:id="@+id/tvTitle"
@@ -33,221 +33,287 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
             android:text="Tambah Properti"
-            android:textColor="@color/white"
-            android:textSize="26sp"
-            android:textStyle="bold" />
+            android:textColor="@color/text_primary"
+            android:textSize="22sp"
+            android:textStyle="bold"
+            android:fontFamily="sans-serif-medium" />
     </LinearLayout>
 
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:clipToPadding="false">
+        android:clipToPadding="false"
+        android:fillViewport="true">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="20dp">
+            android:padding="16dp">
 
             <!-- FOTO PROPERTI -->
-            <ImageView
-                android:id="@+id/imgPreview"
+            <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.Staysync.Card.Glass"
                 android:layout_width="match_parent"
-                android:layout_height="190dp"
-                android:background="@color/blue_soft"
-                android:scaleType="centerCrop"
-                android:src="@drawable/ic_logo" />
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp">
+
+                <ImageView
+                    android:id="@+id/imgPreview"
+                    android:layout_width="match_parent"
+                    android:layout_height="190dp"
+                    android:background="@color/bg_mid"
+                    android:contentDescription="Preview Foto"
+                    android:scaleType="centerCrop"
+                    android:src="@drawable/ic_logo" />
+            </com.google.android.material.card.MaterialCardView>
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
                 android:layout_marginBottom="16dp"
                 android:orientation="horizontal">
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnCamera"
-                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    style="@style/Widget.Staysync.Button.Primary"
                     android:layout_width="0dp"
-                    android:layout_height="54dp"
+                    android:layout_height="48dp"
                     android:layout_marginEnd="6dp"
                     android:layout_weight="1"
                     android:text="Kamera"
-                    android:textColor="@color/blue_primary"
-                    app:cornerRadius="16dp" />
+                    android:textSize="14sp" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnGallery"
-                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    style="@style/Widget.Staysync.Button.Primary"
                     android:layout_width="0dp"
-                    android:layout_height="54dp"
+                    android:layout_height="48dp"
                     android:layout_marginStart="6dp"
                     android:layout_weight="1"
                     android:text="Galeri"
-                    android:textColor="@color/blue_primary"
-                    app:cornerRadius="16dp" />
+                    android:textSize="14sp" />
             </LinearLayout>
 
-            <!-- DATA PROPERTI -->
+            <!-- DATA PROPERTI: NAMA PROPERTI -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="6dp"
+                android:text="Nama properti"
+                android:textColor="@color/text_primary"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                android:fontFamily="sans-serif-medium" />
+
             <com.google.android.material.textfield.TextInputLayout
                 style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:hint="Nama properti"
-                app:boxCornerRadiusBottomEnd="16dp"
-                app:boxCornerRadiusBottomStart="16dp"
-                app:boxCornerRadiusTopEnd="16dp"
-                app:boxCornerRadiusTopStart="16dp">
+                android:layout_marginBottom="16dp"
+                app:boxBackgroundMode="none"
+                app:hintEnabled="false">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etName"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:inputType="textCapWords" />
+                    android:layout_height="52dp"
+                    android:background="@drawable/bg_input"
+                    android:inputType="textCapWords"
+                    android:textColor="@color/text_primary"
+                    android:paddingHorizontal="16dp" />
             </com.google.android.material.textfield.TextInputLayout>
+
+            <!-- ALAMAT -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="6dp"
+                android:text="Alamat"
+                android:textColor="@color/text_primary"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                android:fontFamily="sans-serif-medium" />
 
             <com.google.android.material.textfield.TextInputLayout
                 style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:hint="Alamat"
-                app:boxCornerRadiusBottomEnd="16dp"
-                app:boxCornerRadiusBottomStart="16dp"
-                app:boxCornerRadiusTopEnd="16dp"
-                app:boxCornerRadiusTopStart="16dp">
+                android:layout_marginBottom="16dp"
+                app:boxBackgroundMode="none"
+                app:hintEnabled="false">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etAddress"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:inputType="textPostalAddress" />
+                    android:layout_height="52dp"
+                    android:background="@drawable/bg_input"
+                    android:inputType="textPostalAddress"
+                    android:textColor="@color/text_primary"
+                    android:paddingHorizontal="16dp" />
             </com.google.android.material.textfield.TextInputLayout>
 
+            <!-- JENIS PENGINAPAN -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginBottom="6dp"
                 android:text="Jenis penginapan"
-                android:textColor="@color/navy"
-                android:textStyle="bold" />
+                android:textColor="@color/text_primary"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                android:fontFamily="sans-serif-medium" />
 
             <Spinner
                 android:id="@+id/spType"
                 android:layout_width="match_parent"
-                android:layout_height="52dp" />
+                android:layout_height="52dp"
+                android:layout_marginBottom="16dp"
+                android:background="@drawable/bg_input"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp" />
+
+            <!-- HARGA PER MALAM -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="6dp"
+                android:text="Harga per malam (Rp)"
+                android:textColor="@color/text_primary"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                android:fontFamily="sans-serif-medium" />
 
             <com.google.android.material.textfield.TextInputLayout
                 style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:hint="Harga per malam (Rp)"
-                app:boxCornerRadiusBottomEnd="16dp"
-                app:boxCornerRadiusBottomStart="16dp"
-                app:boxCornerRadiusTopEnd="16dp"
-                app:boxCornerRadiusTopStart="16dp">
+                android:layout_marginBottom="16dp"
+                app:boxBackgroundMode="none"
+                app:hintEnabled="false">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etPrice"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:inputType="number" />
+                    android:layout_height="52dp"
+                    android:background="@drawable/bg_input"
+                    android:inputType="number"
+                    android:textColor="@color/text_primary"
+                    android:paddingHorizontal="16dp" />
             </com.google.android.material.textfield.TextInputLayout>
+
+            <!-- DESKRIPSI / FASILITAS -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="6dp"
+                android:text="Deskripsi / fasilitas"
+                android:textColor="@color/text_primary"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                android:fontFamily="sans-serif-medium" />
 
             <com.google.android.material.textfield.TextInputLayout
                 style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:hint="Deskripsi / fasilitas"
-                app:boxCornerRadiusBottomEnd="16dp"
-                app:boxCornerRadiusBottomStart="16dp"
-                app:boxCornerRadiusTopEnd="16dp"
-                app:boxCornerRadiusTopStart="16dp">
+                android:layout_marginBottom="16dp"
+                app:boxBackgroundMode="none"
+                app:hintEnabled="false">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etDescription"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:minHeight="80dp"
+                    android:background="@drawable/bg_input"
                     android:gravity="top"
                     android:inputType="textMultiLine"
-                    android:minLines="3" />
+                    android:minLines="3"
+                    android:textColor="@color/text_primary"
+                    android:padding="16dp" />
             </com.google.android.material.textfield.TextInputLayout>
 
             <!-- LOKASI -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
+                android:layout_marginBottom="4dp"
                 android:text="Lokasi properti"
-                android:textColor="@color/navy"
-                android:textStyle="bold" />
+                android:textColor="@color/text_primary"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                android:fontFamily="sans-serif-medium" />
 
             <TextView
                 android:id="@+id/tvCoordinates"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
+                android:layout_marginBottom="12dp"
                 android:text="Lokasi belum diatur"
-                android:textColor="@color/gray_text" />
+                android:textColor="@color/text_secondary"
+                android:textSize="13sp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnPickMap"
+                style="@style/Widget.Staysync.Button.Primary"
                 android:layout_width="match_parent"
-                android:layout_height="58dp"
-                android:layout_marginTop="8dp"
-                android:text="Pilih di Peta / Cari Alamat"
-                android:textColor="@color/navy"
-                android:textStyle="bold"
-                app:backgroundTint="@color/yellow"
-                app:cornerRadius="16dp" />
+                android:layout_height="52dp"
+                android:layout_marginBottom="12dp"
+                android:text="Cari Alamat"
+                android:textSize="14sp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnLocation"
-                style="@style/Widget.Material3.Button.OutlinedButton"
+                style="@style/Widget.Staysync.Button.Primary"
                 android:layout_width="match_parent"
-                android:layout_height="58dp"
-                android:layout_marginTop="8dp"
-                android:text="📍 Gunakan Lokasi Saya"
-                android:textColor="@color/blue_primary"
-                app:cornerRadius="16dp" />
+                android:layout_height="52dp"
+                android:layout_marginBottom="12dp"
+                android:text="Gunakan Lokasi Saya"
+                android:textSize="14sp" />
 
-            <!-- TOMBOL AKSI -->
+            <!-- TOMBOL AKSI & PEMISAH (DINDING PEMISAH) -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnRooms"
-                style="@style/Widget.Material3.Button.OutlinedButton"
+                style="@style/Widget.Staysync.Button.Primary"
                 android:layout_width="match_parent"
-                android:layout_height="58dp"
-                android:layout_marginTop="20dp"
+                android:layout_height="52dp"
+                android:layout_marginBottom="12dp"
                 android:text="Kelola Kamar"
-                android:textColor="@color/blue_primary"
-                android:visibility="gone"
-                app:cornerRadius="16dp" />
+                android:textSize="14sp"
+                android:visibility="gone" />
+
+            <!-- Dinding Pemisah / Divider -->
+            <View
+                android:id="@+id/dividerRooms"
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="8dp"
+                android:layout_marginBottom="20dp"
+                android:background="#D5E2FF"
+                android:visibility="gone" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnSave"
+                style="@style/Widget.Staysync.Button.Primary"
                 android:layout_width="match_parent"
-                android:layout_height="58dp"
-                android:layout_marginTop="24dp"
-                android:text="Simpan"
-                android:textColor="@color/navy"
-                android:textSize="16sp"
-                android:textStyle="bold"
-                app:backgroundTint="@color/yellow"
-                app:cornerRadius="16dp" />
+                android:layout_height="56dp"
+                android:text="Simpan Properti"
+                android:textSize="16sp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnDelete"
-                style="@style/Widget.Material3.Button.OutlinedButton"
+                style="@style/Widget.Material3.Button.TextButton"
                 android:layout_width="match_parent"
-                android:layout_height="58dp"
-                android:layout_marginTop="10dp"
+                android:layout_height="52dp"
+                android:layout_marginTop="16dp"
                 android:text="Hapus Properti"
-                android:textColor="@color/blue_primary"
-                android:visibility="gone"
-                app:cornerRadius="16dp" />
+                android:textColor="@color/error"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:fontFamily="sans-serif-black"
+                android:visibility="gone" />
         </LinearLayout>
     </ScrollView>
 </LinearLayout>

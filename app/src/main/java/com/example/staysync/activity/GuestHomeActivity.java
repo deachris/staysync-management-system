@@ -2,9 +2,11 @@ package com.example.staysync.activity;
 
 import android.Manifest;
 import android.content.Intent;
+import android.graphics.Color;
 import android.location.Location;
 import android.os.Bundle;
 import android.view.View;
+import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -60,6 +62,20 @@ public class GuestHomeActivity extends AppCompatActivity {
         tvEmpty = findViewById(R.id.tvEmpty);
         rv = findViewById(R.id.rvProperties);
         SearchView searchView = findViewById(R.id.searchView);
+        View searchPlate = searchView.findViewById(androidx.appcompat.R.id.search_plate);
+        if (searchPlate != null) searchPlate.setBackgroundColor(Color.TRANSPARENT);
+        View submitArea = searchView.findViewById(androidx.appcompat.R.id.submit_area);
+        if (submitArea != null) submitArea.setBackgroundColor(Color.TRANSPARENT);
+        TextView searchText = searchView.findViewById(androidx.appcompat.R.id.search_src_text);
+        if (searchText != null) {
+            searchText.setTextColor(0xFF2B3A67);
+            searchText.setHintTextColor(0xFF7B8AB8);
+            searchText.setTextSize(15);
+        }
+        ImageView magIcon = searchView.findViewById(androidx.appcompat.R.id.search_mag_icon);
+        if (magIcon != null) magIcon.setColorFilter(0xFF6C8FE8);
+        ImageView closeBtn = searchView.findViewById(androidx.appcompat.R.id.search_close_btn);
+        if (closeBtn != null) closeBtn.setColorFilter(0xFF6C8FE8);
         ChipGroup chipGroupType = findViewById(R.id.chipGroupType);
         chipNearby = findViewById(R.id.chipNearby);
         chipFavorite = findViewById(R.id.chipFavorite);
