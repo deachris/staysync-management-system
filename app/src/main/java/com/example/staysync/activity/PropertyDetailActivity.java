@@ -155,7 +155,7 @@ public class PropertyDetailActivity extends AppCompatActivity {
 
         compass = new CompassSensorManager(this, (trueAzimuth, accuracy) -> {
             float needle = (float) ((qibla - trueAzimuth + 360) % 360);
-            imgNeedle.setRotation(-needle);
+            imgNeedle.setRotation(needle);
         });
         compass.updateDeclination(property.latitude, property.longitude);
     }

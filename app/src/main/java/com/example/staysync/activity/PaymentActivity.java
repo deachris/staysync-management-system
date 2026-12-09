@@ -160,6 +160,8 @@ public class PaymentActivity extends AppCompatActivity
     protected void onPause() {
         super.onPause();
         if (sensorManager != null) sensorManager.unregisterListener(this, proximitySensor);
+        accountMasked = false;
+        renderAccountPrivacy();
         stopCountdown();
     }
 
@@ -312,8 +314,9 @@ public class PaymentActivity extends AppCompatActivity
     public void onSensorChanged(SensorEvent event) {
         if (event == null || event.sensor.getType() != Sensor.TYPE_PROXIMITY) return;
 
-        // Nilai kecil = ada objek menutup sensor (mis. telinga/tangan)
-        boolean near = event.values[0] < Math.max(1f, proximitySensor.getMaximumRange() * 0.5f);
+        // Nilai lebih kecil dari maxRange mengindikasikan objek menutup sensor (mis. telinga/tangan/kamera)
+        float maxRange = proximitySensor != null ? proximitySensor.getMaximumRange() : 5f;
+        boolean near = (maxRange > 0) ? (event.values[0] < maxRange) : (event.values[0] < 5f);
         if (near != accountMasked) {
             accountMasked = near;
             renderAccountPrivacy();

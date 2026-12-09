@@ -29,6 +29,7 @@ import com.example.staysync.utils.ImageUtil;
 import com.example.staysync.utils.SessionManager;
 
 import java.io.File;
+import java.util.Locale;
 
 /**
  * Review dan rating penginapan (hanya untuk pesanan berstatus SELESAI).
@@ -152,15 +153,20 @@ public class ReviewActivity extends AppCompatActivity
     /** Tampilkan kondisi cahaya sebagai petunjuk kecil di bawah tombol foto. */
     private void renderLightHint() {
         if (tvLightHint == null || lightSensor == null) return;
+        if (lastLux < 0) {
+            tvLightHint.setVisibility(View.GONE);
+            return;
+        }
         tvLightHint.setVisibility(View.VISIBLE);
+        int luxInt = Math.round(lastLux);
         if (lastLux < DARK_LUX) {
-            tvLightHint.setText(" Cahaya redup — foto berisiko gelap");
+            tvLightHint.setText(String.format(Locale.US, "💡 Cahaya redup (%d lux) — foto berisiko gelap", luxInt));
             tvLightHint.setTextColor(0xFFC62828);
         } else if (lastLux < BRIGHT_LUX) {
-            tvLightHint.setText(" Cahaya cukup untuk foto");
+            tvLightHint.setText(String.format(Locale.US, "💡 Cahaya cukup (%d lux) untuk foto", luxInt));
             tvLightHint.setTextColor(0xFF6D4C00);
         } else {
-            tvLightHint.setText(" Cahaya terang — kondisi ideal untuk foto");
+            tvLightHint.setText(String.format(Locale.US, "💡 Cahaya terang (%d lux) — kondisi ideal untuk foto", luxInt));
             tvLightHint.setTextColor(0xFF2E7D32);
         }
     }

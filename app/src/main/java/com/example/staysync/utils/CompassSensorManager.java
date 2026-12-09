@@ -28,6 +28,7 @@ public class CompassSensorManager implements SensorEventListener {
 
     private float declination = 0f;
     private float smoothed = 0f;
+    private boolean isInitialized = false;
 
     public CompassSensorManager(Context context, Listener listener) {
         this.sensorManager = (SensorManager) context.getSystemService(Context.SENSOR_SERVICE);
@@ -40,6 +41,7 @@ public class CompassSensorManager implements SensorEventListener {
     }
 
     public boolean start() {
+        isInitialized = false;
         if (sensorManager == null) return false;
         Sensor rotationVector = sensorManager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR);
         if (rotationVector != null) {
@@ -100,7 +102,12 @@ public class CompassSensorManager implements SensorEventListener {
 
     private void process(float rawAzimuth, int accuracy) {
         rawAzimuth = (rawAzimuth % 360f + 360f) % 360f;
-        smoothed = QiblaCalculator.smoothAngle(smoothed, rawAzimuth, 0.2f);
+        if (!isInitialized) {
+            smoothed = rawAzimuth;
+            isInitialized = true;
+        } else {
+            smoothed = QiblaCalculator.smoothAngle(smoothed, rawAzimuth, 0.25f);
+        }
         float trueAzimuth = (smoothed + declination + 360f) % 360f;
         listener.onAzimuthChanged(trueAzimuth, accuracy);
     }
