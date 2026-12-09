@@ -5,15 +5,17 @@ import androidx.room.Database;
 import androidx.room.Room;
 import androidx.room.RoomDatabase;
 import com.example.staysync.model.Booking;
+import com.example.staysync.model.Payment;
 import com.example.staysync.model.Property;
+import com.example.staysync.model.Review;
 import com.example.staysync.model.RoomMedia;
 import com.example.staysync.model.RoomUnit;
 import com.example.staysync.model.User;
 import com.example.staysync.model.Wishlist;
 
 @Database(entities = {User.class, Property.class, RoomUnit.class, RoomMedia.class,
-        Booking.class, Wishlist.class},
-        version = 4, exportSchema = false)
+        Booking.class, Wishlist.class, Payment.class, Review.class},
+        version = 5, exportSchema = false)
 public abstract class AppDatabase extends RoomDatabase {
     public abstract UserDao userDao();
     public abstract PropertyDao propertyDao();
@@ -21,6 +23,8 @@ public abstract class AppDatabase extends RoomDatabase {
     public abstract RoomMediaDao roomMediaDao();
     public abstract BookingDao bookingDao();
     public abstract WishlistDao wishlistDao();
+    public abstract PaymentDao paymentDao();
+    public abstract ReviewDao reviewDao();
 
     private static AppDatabase instance;
 

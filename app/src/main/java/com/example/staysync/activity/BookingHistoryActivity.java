@@ -15,6 +15,7 @@ import com.example.staysync.R;
 import com.example.staysync.adapter.BookingAdapter;
 import com.example.staysync.database.AppDatabase;
 import com.example.staysync.model.Booking;
+import com.example.staysync.model.Payment;
 import com.example.staysync.model.Property;
 import com.example.staysync.model.RoomUnit;
 import com.example.staysync.utils.DateUtil;
@@ -51,6 +52,20 @@ public class BookingHistoryActivity extends AppCompatActivity {
             public void onCancel(Booking b) {
                 confirmCancel(b);
             }
+
+            @Override
+            public void onPay(Booking b) {
+                Intent i = new Intent(BookingHistoryActivity.this, PaymentActivity.class);
+                i.putExtra("booking_id", b.id);
+                startActivity(i);
+            }
+
+            @Override
+            public void onReview(Booking b) {
+                Intent i = new Intent(BookingHistoryActivity.this, ReviewActivity.class);
+                i.putExtra("booking_id", b.id);
+                startActivity(i);
+            }
         });
         rv.setLayoutManager(new LinearLayoutManager(this));
         rv.setAdapter(adapter);
@@ -59,7 +74,21 @@ public class BookingHistoryActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        autoCancelExpiredBookings();
         loadData();
+    }
+
+    /** Batalkan otomatis pesanan MENUNGGU_PEMBAYARAN yang sudah lewat 24 jam. */
+    private void autoCancelExpiredBookings() {
+        long deadline = System.currentTimeMillis() - PaymentActivity.DEADLINE_MILLIS;
+        for (Payment expired : db.paymentDao().getExpired(deadline)) {
+            Booking b = db.bookingDao().getById(expired.bookingId);
+            if (b != null && Booking.STATUS_MENUNGGU_PEMBAYARAN.equals(b.status)
+                    && b.createdAt < deadline) {
+                b.status = Booking.STATUS_DIBATALKAN;
+                db.bookingDao().update(b);
+            }
+        }
     }
 
     private void loadData() {

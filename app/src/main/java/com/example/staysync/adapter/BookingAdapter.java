@@ -11,6 +11,7 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.staysync.R;
+import com.example.staysync.activity.PaymentActivity;
 import com.example.staysync.database.AppDatabase;
 import com.example.staysync.model.Booking;
 import com.example.staysync.model.Property;
@@ -26,6 +27,8 @@ public class BookingAdapter extends RecyclerView.Adapter<BookingAdapter.VH> {
     public interface Listener {
         void onShare(Booking booking);
         void onCancel(Booking booking);
+        void onPay(Booking booking);
+        void onReview(Booking booking);
     }
 
     private List<Booking> items = new ArrayList<>();
@@ -66,9 +69,22 @@ public class BookingAdapter extends RecyclerView.Adapter<BookingAdapter.VH> {
         h.tvStatus.setText(Booking.label(b.status));
         h.tvStatus.setBackgroundColor(Color.parseColor(statusColor(b.status)));
 
-        h.btnCancel.setVisibility(
-                Booking.STATUS_MENUNGGU_PEMBAYARAN.equals(b.status) ? View.VISIBLE : View.GONE);
+        boolean canCancel = Booking.STATUS_MENUNGGU_PEMBAYARAN.equals(b.status);
+        h.btnCancel.setVisibility(canCancel ? View.VISIBLE : View.GONE);
         h.btnCancel.setOnClickListener(v -> listener.onCancel(b));
+
+        // Tombol bayar muncul saat pesanan menunggu pembayaran (belum terlambat 24 jam)
+        boolean canPay = Booking.STATUS_MENUNGGU_PEMBAYARAN.equals(b.status)
+                && b.createdAt > System.currentTimeMillis() - PaymentActivity.DEADLINE_MILLIS;
+        h.btnPay.setVisibility(canPay ? View.VISIBLE : View.GONE);
+        h.btnPay.setOnClickListener(v -> listener.onPay(b));
+
+        // Review hanya untuk pesanan selesai yang belum direview
+        boolean canReview = Booking.STATUS_SELESAI.equals(b.status)
+                && db.reviewDao().getByBooking(b.id) == null;
+        h.btnReview.setVisibility(canReview ? View.VISIBLE : View.GONE);
+        h.btnReview.setOnClickListener(v -> listener.onReview(b));
+
         h.btnShare.setOnClickListener(v -> listener.onShare(b));
     }
 
@@ -86,7 +102,7 @@ public class BookingAdapter extends RecyclerView.Adapter<BookingAdapter.VH> {
 
     static class VH extends RecyclerView.ViewHolder {
         TextView tvCode, tvStatus, tvProperty, tvRoom, tvDates, tvTotal;
-        MaterialButton btnShare, btnCancel;
+        MaterialButton btnShare, btnCancel, btnPay, btnReview;
 
         VH(@NonNull View v) {
             super(v);
@@ -98,6 +114,8 @@ public class BookingAdapter extends RecyclerView.Adapter<BookingAdapter.VH> {
             tvTotal = v.findViewById(R.id.tvTotal);
             btnShare = v.findViewById(R.id.btnShare);
             btnCancel = v.findViewById(R.id.btnCancel);
+            btnPay = v.findViewById(R.id.btnPay);
+            btnReview = v.findViewById(R.id.btnReview);
         }
     }
 }
