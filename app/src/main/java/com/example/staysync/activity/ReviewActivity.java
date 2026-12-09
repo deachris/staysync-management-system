@@ -1,5 +1,9 @@
 package com.example.staysync.activity;
 
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
@@ -29,8 +33,17 @@ import java.io.File;
 /**
  * Review dan rating penginapan (hanya untuk pesanan berstatus SELESAI).
  * Foto review diambil dari kamera (opsional).
+ *
+ * Sensor cahaya: memantau pencahayaan sekitar — kalau terlalu gelap,
+ * pengguna diperingatkan sebelum memotret supaya foto review tetap jelas.
  */
-public class ReviewActivity extends AppCompatActivity {
+public class ReviewActivity extends AppCompatActivity
+        implements SensorEventListener {
+
+    /** Batas lux: di bawah ini foto berisiko gelap. */
+    private static final float DARK_LUX = 50f;
+    /** Batas lux: di atas ini kondisi ideal untuk memotret. */
+    private static final float BRIGHT_LUX = 300f;
 
     private AppDatabase db;
     private SessionManager session;
@@ -44,6 +57,12 @@ public class ReviewActivity extends AppCompatActivity {
     private File pendingPhotoFile;
     private String photoPath = "";
     private ActivityResultLauncher<Uri> cameraLauncher;
+
+    // Sensor cahaya untuk kualitas foto review
+    private SensorManager sensorManager;
+    private Sensor lightSensor;
+    private TextView tvLightHint;
+    private float lastLux = -1f;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -81,6 +100,16 @@ public class ReviewActivity extends AppCompatActivity {
         ratingBar = findViewById(R.id.ratingBar);
         etComment = findViewById(R.id.etComment);
         imgPhoto = findViewById(R.id.imgPhoto);
+        tvLightHint = findViewById(R.id.tvLightHint);
+
+        // Sensor cahaya: hint kualitas foto sebelum memotret
+        sensorManager = (SensorManager) getSystemService(SENSOR_SERVICE);
+        if (sensorManager != null) {
+            lightSensor = sensorManager.getDefaultSensor(Sensor.TYPE_LIGHT);
+        }
+        if (lightSensor == null) {
+            tvLightHint.setVisibility(View.GONE);
+        }
 
         cameraLauncher = registerForActivityResult(
                 new ActivityResultContracts.TakePicture(), success -> {
@@ -92,6 +121,11 @@ public class ReviewActivity extends AppCompatActivity {
                 });
 
         findViewById(R.id.btnTakePhoto).setOnClickListener(v -> {
+            // Sensor cahaya: ingatkan kalau ruangan terlalu gelap untuk foto review
+            if (lastLux >= 0 && lastLux < DARK_LUX) {
+                Toast.makeText(this, "Cahaya sekitar redup (" + Math.round(lastLux)
+                        + " lux). Foto bisa gelap — pertimbangkan menyalakan lampu.", Toast.LENGTH_LONG).show();
+            }
             pendingPhotoFile = ImageUtil.createImageFile(this);
             Uri uri = FileProvider.getUriForFile(this,
                     getPackageName() + ".fileprovider", pendingPhotoFile);
@@ -99,6 +133,51 @@ public class ReviewActivity extends AppCompatActivity {
         });
 
         findViewById(R.id.btnSubmitReview).setOnClickListener(v -> submit());
+    }
+
+    // ---- Sensor cahaya (kualitas foto review) ----
+
+    @Override
+    public void onSensorChanged(SensorEvent event) {
+        if (event == null || event.sensor.getType() != Sensor.TYPE_LIGHT) return;
+        lastLux = event.values[0];
+        renderLightHint();
+    }
+
+    @Override
+    public void onAccuracyChanged(Sensor sensor, int accuracy) {
+        // tidak dipakai
+    }
+
+    /** Tampilkan kondisi cahaya sebagai petunjuk kecil di bawah tombol foto. */
+    private void renderLightHint() {
+        if (tvLightHint == null || lightSensor == null) return;
+        tvLightHint.setVisibility(View.VISIBLE);
+        if (lastLux < DARK_LUX) {
+            tvLightHint.setText(" Cahaya redup — foto berisiko gelap");
+            tvLightHint.setTextColor(0xFFC62828);
+        } else if (lastLux < BRIGHT_LUX) {
+            tvLightHint.setText(" Cahaya cukup untuk foto");
+            tvLightHint.setTextColor(0xFF6D4C00);
+        } else {
+            tvLightHint.setText(" Cahaya terang — kondisi ideal untuk foto");
+            tvLightHint.setTextColor(0xFF2E7D32);
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (sensorManager != null && lightSensor != null) {
+            sensorManager.registerListener(this, lightSensor,
+                    SensorManager.SENSOR_DELAY_NORMAL);
+        }
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        if (sensorManager != null) sensorManager.unregisterListener(this, lightSensor);
     }
 
     private void submit() {

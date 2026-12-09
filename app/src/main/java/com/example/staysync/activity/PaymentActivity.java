@@ -1,6 +1,10 @@
 package com.example.staysync.activity;
 
 import android.animation.ObjectAnimator;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.CountDownTimer;
@@ -34,8 +38,12 @@ import java.util.Locale;
 /**
  * Pembayaran: tampilkan rekening tujuan, unggah bukti transfer (kamera/galeri),
  * dan hitung mundur 24 jam — lewat batas berarti pesanan dibatalkan otomatis.
+ *
+ * Sensor proximity: menutup sensor jarak (bagian atas ponsel) menyamarkan
+ * nomor rekening supaya tidak terlihat orang di sekitar (mode privasi).
  */
-public class PaymentActivity extends AppCompatActivity {
+public class PaymentActivity extends AppCompatActivity
+        implements SensorEventListener {
 
     public static final long DEADLINE_MILLIS = 24L * 60 * 60 * 1000; // 24 jam
     public static final String BANK_NAME = "Bank Rakyat Indonesia (BRI)";
@@ -57,6 +65,11 @@ public class PaymentActivity extends AppCompatActivity {
     private CountDownTimer countdown;
     private ActivityResultLauncher<Uri> cameraLauncher;
     private ActivityResultLauncher<String> galleryLauncher;
+
+    // Sensor proximity untuk mode privasi nomor rekening
+    private SensorManager sensorManager;
+    private Sensor proximitySensor;
+    private boolean accountMasked = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -94,6 +107,12 @@ public class PaymentActivity extends AppCompatActivity {
         tvBank.setText(BANK_NAME);
         tvAccount.setText("No. Rek. " + ACCOUNT_NUMBER + " a.n. " + ACCOUNT_HOLDER);
 
+        // Sensor proximity: mode privasi rekening
+        sensorManager = (SensorManager) getSystemService(SENSOR_SERVICE);
+        if (sensorManager != null) {
+            proximitySensor = sensorManager.getDefaultSensor(Sensor.TYPE_PROXIMITY);
+        }
+
         cameraLauncher = registerForActivityResult(
                 new ActivityResultContracts.TakePicture(), success -> {
                     if (success && pendingPhotoFile != null) {
@@ -130,7 +149,18 @@ public class PaymentActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (sensorManager != null && proximitySensor != null) {
+            sensorManager.registerListener(this, proximitySensor,
+                    SensorManager.SENSOR_DELAY_NORMAL);
+        }
         loadPayment();
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        if (sensorManager != null) sensorManager.unregisterListener(this, proximitySensor);
+        stopCountdown();
     }
 
     private void loadPayment() {
@@ -274,5 +304,35 @@ public class PaymentActivity extends AppCompatActivity {
     protected void onDestroy() {
         super.onDestroy();
         stopCountdown();
+    }
+
+    // ---- Sensor proximity (mode privasi rekening) ----
+
+    @Override
+    public void onSensorChanged(SensorEvent event) {
+        if (event == null || event.sensor.getType() != Sensor.TYPE_PROXIMITY) return;
+
+        // Nilai kecil = ada objek menutup sensor (mis. telinga/tangan)
+        boolean near = event.values[0] < Math.max(1f, proximitySensor.getMaximumRange() * 0.5f);
+        if (near != accountMasked) {
+            accountMasked = near;
+            renderAccountPrivacy();
+        }
+    }
+
+    @Override
+    public void onAccuracyChanged(Sensor sensor, int accuracy) {
+        // tidak dipakai
+    }
+
+    /** Tampilkan/samarkan nomor rekening sesuai mode privasi. */
+    private void renderAccountPrivacy() {
+        if (accountMasked) {
+            tvAccount.setText("No. Rek. •••••••••••• (mode privasi aktif)");
+            Toast.makeText(this, "Mode privasi: rekening disembunyikan",
+                    Toast.LENGTH_SHORT).show();
+        } else {
+            tvAccount.setText("No. Rek. " + ACCOUNT_NUMBER + " a.n. " + ACCOUNT_HOLDER);
+        }
     }
 }

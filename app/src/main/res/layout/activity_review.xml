@@ -107,6 +107,15 @@
                         android:textColor="@color/navy"
                         app:cornerRadius="14dp" />
 
+                    <TextView
+                        android:id="@+id/tvLightHint"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:textColor="@color/gray_text"
+                        android:textSize="12sp"
+                        android:visibility="gone" />
+
                     <ImageView
                         android:id="@+id/imgPhoto"
                         android:layout_width="match_parent"
