@@ -74,4 +74,8 @@ dependencies {
 
     // Fitur AI (Tahap C): ringkasan review lewat HTTP
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
+
+    // QR invoice dan pemindaian QR check-in
+    implementation("com.google.zxing:core:3.5.3")
+    implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
 }

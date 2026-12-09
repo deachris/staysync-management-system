@@ -1,3 +1,4 @@
+
 package com.example.staysync.adapter;
 
 import android.content.Context;
@@ -30,6 +31,7 @@ public class BookingAdapter extends RecyclerView.Adapter<BookingAdapter.VH> {
         void onCancel(Booking booking);
         void onPay(Booking booking);
         void onReview(Booking booking);
+        void onShowQr(Booking booking);
     }
 
     private List<Booking> items = new ArrayList<>();
@@ -37,12 +39,12 @@ public class BookingAdapter extends RecyclerView.Adapter<BookingAdapter.VH> {
     private final Listener listener;
 
     public BookingAdapter(Context context, Listener listener) {
-        this.db = AppDatabase.getInstance(context);
+        db = AppDatabase.getInstance(context);
         this.listener = listener;
     }
 
     public void setItems(List<Booking> list) {
-        this.items = list;
+        items = list;
         notifyDataSetChanged();
     }
 
@@ -57,6 +59,7 @@ public class BookingAdapter extends RecyclerView.Adapter<BookingAdapter.VH> {
     @Override
     public void onBindViewHolder(@NonNull VH h, int position) {
         Booking b = items.get(position);
+
         Property p = db.propertyDao().getById(b.propertyId);
         RoomUnit r = db.roomUnitDao().getById(b.roomId);
 
@@ -68,26 +71,36 @@ public class BookingAdapter extends RecyclerView.Adapter<BookingAdapter.VH> {
         h.tvCheckOut.setText(DateUtil.format(b.checkOut));
         h.tvGuests.setText(b.guestCount + " tamu");
         h.tvNights.setText(b.nights + " malam");
-
         h.tvTotal.setText(DateUtil.rupiah(b.totalPrice));
 
         h.tvStatus.setText(Booking.label(b.status));
         applyStatusStyle(h.tvStatus, b.status);
 
-        boolean canCancel = Booking.STATUS_MENUNGGU_PEMBAYARAN.equals(b.status);
+        boolean canCancel =
+                Booking.STATUS_MENUNGGU_PEMBAYARAN.equals(b.status);
+
         h.btnCancel.setVisibility(canCancel ? View.VISIBLE : View.GONE);
         h.btnCancel.setOnClickListener(v -> listener.onCancel(b));
 
-        boolean canPay = Booking.STATUS_MENUNGGU_PEMBAYARAN.equals(b.status)
-                && b.createdAt > System.currentTimeMillis() - PaymentActivity.DEADLINE_MILLIS;
+        boolean canPay = canCancel
+                && b.createdAt > System.currentTimeMillis()
+                - PaymentActivity.DEADLINE_MILLIS;
+
         h.btnPay.setVisibility(canPay ? View.VISIBLE : View.GONE);
         h.btnPay.setOnClickListener(v -> listener.onPay(b));
 
         boolean canReview = Booking.STATUS_SELESAI.equals(b.status)
                 && db.reviewDao().getByBooking(b.id) == null;
+
         h.btnReview.setVisibility(canReview ? View.VISIBLE : View.GONE);
         h.btnReview.setOnClickListener(v -> listener.onReview(b));
 
+        boolean canShowQr = Booking.STATUS_DIKONFIRMASI.equals(b.status);
+
+        h.btnQr.setVisibility(canShowQr ? View.VISIBLE : View.GONE);
+        h.btnQr.setOnClickListener(v -> listener.onShowQr(b));
+
+        h.btnShare.setText("Bagikan Invoice");
         h.btnShare.setOnClickListener(v -> listener.onShare(b));
     }
 
@@ -95,22 +108,26 @@ public class BookingAdapter extends RecyclerView.Adapter<BookingAdapter.VH> {
         String bgColor;
         String textColor;
 
-        if (Booking.STATUS_DIKONFIRMASI.equals(status) || Booking.STATUS_SELESAI.equals(status)) {
+        if (Booking.STATUS_DIKONFIRMASI.equals(status)
+                || Booking.STATUS_SELESAI.equals(status)) {
             bgColor = "#D7F3EA";
             textColor = "#1B6B4F";
         } else if (Booking.STATUS_DIBATALKAN.equals(status)) {
             bgColor = "#FDE2E4";
             textColor = "#A12B35";
-        } else { // MENUNGGU_PEMBAYARAN, MENUNGGU_KONFIRMASI
+        } else {
             bgColor = "#FFF1CC";
             textColor = "#8A6100";
         }
 
         tv.setTextColor(Color.parseColor(textColor));
+
         GradientDrawable shape = new GradientDrawable();
         shape.setShape(GradientDrawable.RECTANGLE);
         shape.setColor(Color.parseColor(bgColor));
-        shape.setCornerRadius(20 * tv.getResources().getDisplayMetrics().density);
+        shape.setCornerRadius(20 * tv.getResources()
+                .getDisplayMetrics().density);
+
         tv.setBackground(shape);
     }
 
@@ -120,11 +137,15 @@ public class BookingAdapter extends RecyclerView.Adapter<BookingAdapter.VH> {
     }
 
     static class VH extends RecyclerView.ViewHolder {
-        TextView tvCode, tvStatus, tvProperty, tvRoom, tvCheckIn, tvCheckOut, tvGuests, tvNights, tvTotal;
-        MaterialButton btnShare, btnCancel, btnPay, btnReview;
+
+        TextView tvCode, tvStatus, tvProperty, tvRoom;
+        TextView tvCheckIn, tvCheckOut, tvGuests, tvNights, tvTotal;
+
+        MaterialButton btnShare, btnCancel, btnPay, btnReview, btnQr;
 
         VH(@NonNull View v) {
             super(v);
+
             tvCode = v.findViewById(R.id.tvCode);
             tvStatus = v.findViewById(R.id.tvStatus);
             tvProperty = v.findViewById(R.id.tvProperty);
@@ -134,10 +155,12 @@ public class BookingAdapter extends RecyclerView.Adapter<BookingAdapter.VH> {
             tvGuests = v.findViewById(R.id.tvGuests);
             tvNights = v.findViewById(R.id.tvNights);
             tvTotal = v.findViewById(R.id.tvTotal);
+
             btnShare = v.findViewById(R.id.btnShare);
             btnCancel = v.findViewById(R.id.btnCancel);
             btnPay = v.findViewById(R.id.btnPay);
             btnReview = v.findViewById(R.id.btnReview);
+            btnQr = v.findViewById(R.id.btnQr);
         }
     }
 }

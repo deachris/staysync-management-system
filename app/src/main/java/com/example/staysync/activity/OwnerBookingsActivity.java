@@ -1,16 +1,22 @@
+
 package com.example.staysync.activity;
 
 import android.app.Dialog;
 import android.graphics.Color;
+import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
+import android.widget.Button;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 import android.widget.Toast;
+import android.content.SharedPreferences;
 
-import com.example.staysync.activity.BaseActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -20,13 +26,22 @@ import com.example.staysync.adapter.OwnerBookingAdapter;
 import com.example.staysync.database.AppDatabase;
 import com.example.staysync.model.Booking;
 import com.example.staysync.model.Payment;
+import com.example.staysync.model.Property;
+import com.example.staysync.model.RoomUnit;
+import com.example.staysync.model.User;
 import com.example.staysync.utils.DialogUtil;
 import com.example.staysync.utils.SessionManager;
 import com.google.android.material.chip.ChipGroup;
+import com.google.mlkit.vision.barcode.common.Barcode;
+import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions;
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning;
+
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 public class OwnerBookingsActivity extends BaseActivity {
 
@@ -35,7 +50,10 @@ public class OwnerBookingsActivity extends BaseActivity {
     private OwnerBookingAdapter adapter;
     private RecyclerView rv;
     private View layoutEmpty;
-    private String currentFilter = Booking.STATUS_MENUNGGU_KONFIRMASI;
+    private String currentFilter =
+            Booking.STATUS_MENUNGGU_KONFIRMASI;
+
+    private SharedPreferences checkInPrefs;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -47,53 +65,90 @@ public class OwnerBookingsActivity extends BaseActivity {
         db = AppDatabase.getInstance(this);
         session = new SessionManager(this);
 
+        checkInPrefs = getSharedPreferences(
+                "staysync_checkin", MODE_PRIVATE);
+
         rv = findViewById(R.id.rvBookings);
         layoutEmpty = findViewById(R.id.layoutEmpty);
 
-        adapter = new OwnerBookingAdapter(this, new OwnerBookingAdapter.Listener() {
-            @Override
-            public void onConfirm(Booking booking, Payment payment) {
-                DialogUtil.showConfirm(OwnerBookingsActivity.this, "Konfirmasi Pesanan", "Terima pesanan " + Booking.code(booking) + "?", "Konfirmasi", () -> {
-                    if (payment != null) {
-                        payment.status = Payment.STATUS_DITERIMA;
-                        db.paymentDao().update(payment);
+        findViewById(R.id.btnScanCheckIn)
+                .setOnClickListener(v -> startQrScanner());
+
+        adapter = new OwnerBookingAdapter(this,
+                new OwnerBookingAdapter.Listener() {
+                    @Override
+                    public void onConfirm(Booking booking, Payment payment) {
+                        DialogUtil.showConfirm(
+                                OwnerBookingsActivity.this,
+                                "Konfirmasi Pesanan",
+                                "Terima pesanan " + Booking.code(booking) + "?",
+                                "Konfirmasi",
+                                () -> {
+                                    if (payment != null) {
+                                        payment.status = Payment.STATUS_DITERIMA;
+                                        db.paymentDao().update(payment);
+                                    }
+
+                                    booking.status =
+                                            Booking.STATUS_DIKONFIRMASI;
+                                    db.bookingDao().update(booking);
+
+                                    Toast.makeText(
+                                            OwnerBookingsActivity.this,
+                                            "Pesanan dikonfirmasi",
+                                            Toast.LENGTH_SHORT).show();
+
+                                    loadBookings();
+                                });
                     }
-                    booking.status = Booking.STATUS_DIKONFIRMASI;
-                    db.bookingDao().update(booking);
-                    Toast.makeText(OwnerBookingsActivity.this, "Pesanan dikonfirmasi", Toast.LENGTH_SHORT).show();
-                    loadBookings();
-                });
-            }
 
-            @Override
-            public void onReject(Booking booking, Payment payment) {
-                DialogUtil.showConfirm(OwnerBookingsActivity.this, "Tolak Pesanan", "Tolak pesanan " + Booking.code(booking) + "? Tamu dapat mengunggah ulang bukti transfer.", "Tolak", () -> {
-                    if (payment != null) {
-                        payment.status = Payment.STATUS_DITOLAK;
-                        db.paymentDao().update(payment);
+                    @Override
+                    public void onReject(Booking booking, Payment payment) {
+                        DialogUtil.showConfirm(
+                                OwnerBookingsActivity.this,
+                                "Tolak Pesanan",
+                                "Tolak pesanan " + Booking.code(booking)
+                                        + "? Tamu dapat mengunggah ulang bukti transfer.",
+                                "Tolak",
+                                () -> {
+                                    if (payment != null) {
+                                        payment.status = Payment.STATUS_DITOLAK;
+                                        db.paymentDao().update(payment);
+                                    }
+
+                                    booking.status =
+                                            Booking.STATUS_MENUNGGU_PEMBAYARAN;
+                                    db.bookingDao().update(booking);
+
+                                    Toast.makeText(
+                                            OwnerBookingsActivity.this,
+                                            "Pesanan ditolak",
+                                            Toast.LENGTH_SHORT).show();
+
+                                    loadBookings();
+                                });
                     }
-                    booking.status = Booking.STATUS_MENUNGGU_PEMBAYARAN;
-                    db.bookingDao().update(booking);
-                    Toast.makeText(OwnerBookingsActivity.this, "Pesanan ditolak", Toast.LENGTH_SHORT).show();
-                    loadBookings();
-                });
-            }
 
-            @Override
-            public void onMarkFinished(Booking booking) {
-                DialogUtil.showConfirm(OwnerBookingsActivity.this, "Selesaikan Pesanan", "Tandai pesanan " + Booking.code(booking) + " sebagai selesai?", "Selesai", () -> {
-                    booking.status = Booking.STATUS_SELESAI;
-                    db.bookingDao().update(booking);
-                    Toast.makeText(OwnerBookingsActivity.this, "Pesanan diselesaikan", Toast.LENGTH_SHORT).show();
-                    loadBookings();
-                });
-            }
+                    @Override
+                    public void onMarkFinished(Booking booking) {
+                        DialogUtil.showConfirm(
+                                OwnerBookingsActivity.this,
+                                "Selesaikan Pesanan",
+                                "Tandai pesanan " + Booking.code(booking)
+                                        + " sebagai selesai?",
+                                "Selesai",
+                                () -> {
+                                    booking.status = Booking.STATUS_SELESAI;
+                                    db.bookingDao().update(booking);
+                                    loadBookings();
+                                });
+                    }
 
-            @Override
-            public void onViewProof(String path) {
-                showProofDialog(path);
-            }
-        });
+                    @Override
+                    public void onViewProof(String path) {
+                        showProofDialog(path);
+                    }
+                });
 
         rv.setLayoutManager(new LinearLayoutManager(this));
         rv.setAdapter(adapter);
@@ -101,11 +156,20 @@ public class OwnerBookingsActivity extends BaseActivity {
         ChipGroup chipGroup = findViewById(R.id.chipGroupFilter);
         chipGroup.setOnCheckedStateChangeListener((group, ids) -> {
             if (ids.isEmpty()) return;
+
             int id = ids.get(0);
-            if (id == R.id.chipPending) currentFilter = Booking.STATUS_MENUNGGU_KONFIRMASI;
-            else if (id == R.id.chipConfirmed) currentFilter = Booking.STATUS_DIKONFIRMASI;
-            else if (id == R.id.chipFinished) currentFilter = Booking.STATUS_SELESAI;
-            else currentFilter = "ALL";
+
+            if (id == R.id.chipPending) {
+                currentFilter =
+                        Booking.STATUS_MENUNGGU_KONFIRMASI;
+            } else if (id == R.id.chipConfirmed) {
+                currentFilter = Booking.STATUS_DIKONFIRMASI;
+            } else if (id == R.id.chipFinished) {
+                currentFilter = Booking.STATUS_SELESAI;
+            } else {
+                currentFilter = "ALL";
+            }
+
             loadBookings();
         });
     }
@@ -121,8 +185,10 @@ public class OwnerBookingsActivity extends BaseActivity {
         int ownerId = session.getUserId();
         List<Booking> all = db.bookingDao().getByOwner(ownerId);
         long now = System.currentTimeMillis();
+
         for (Booking b : all) {
-            if (Booking.STATUS_DIKONFIRMASI.equals(b.status) && now > b.checkOut) {
+            if (Booking.STATUS_DIKONFIRMASI.equals(b.status)
+                    && now > b.checkOut) {
                 b.status = Booking.STATUS_SELESAI;
                 db.bookingDao().update(b);
             }
@@ -133,29 +199,246 @@ public class OwnerBookingsActivity extends BaseActivity {
         int ownerId = session.getUserId();
         List<Booking> all = db.bookingDao().getByOwner(ownerId);
         List<Booking> filtered = new ArrayList<>();
+
         for (Booking b : all) {
-            if ("ALL".equals(currentFilter) || currentFilter.equals(b.status)) {
+            if ("ALL".equals(currentFilter)
+                    || currentFilter.equals(b.status)) {
                 filtered.add(b);
             }
         }
 
         adapter.setItems(filtered);
+
         boolean empty = filtered.isEmpty();
-        if (layoutEmpty != null) layoutEmpty.setVisibility(empty ? View.VISIBLE : View.GONE);
+        layoutEmpty.setVisibility(empty ? View.VISIBLE : View.GONE);
         rv.setVisibility(empty ? View.GONE : View.VISIBLE);
+    }
+
+    private void startQrScanner() {
+        GmsBarcodeScannerOptions options =
+                new GmsBarcodeScannerOptions.Builder()
+                        .setBarcodeFormats(Barcode.FORMAT_QR_CODE)
+                        .enableAutoZoom()
+                        .build();
+
+        GmsBarcodeScanning.getClient(this, options)
+                .startScan()
+                .addOnSuccessListener(barcode -> {
+                    String value = barcode.getRawValue();
+                    handleScannedQr(value);
+                })
+                .addOnCanceledListener(() ->
+                        Toast.makeText(this,
+                                "Pemindaian dibatalkan",
+                                Toast.LENGTH_SHORT).show())
+                .addOnFailureListener(e ->
+                        Toast.makeText(this,
+                                "Gagal memindai QR: " + e.getMessage(),
+                                Toast.LENGTH_LONG).show());
+    }
+
+    private void handleScannedQr(String raw) {
+        if (raw == null) {
+            showScanError("QR tidak berisi data.");
+            return;
+        }
+
+        String[] parts = raw.split("\\|");
+
+        if (parts.length != 3 || !"STAYSYNC".equals(parts[0])) {
+            showScanError("QR bukan QR check-in StaySync.");
+            return;
+        }
+
+        String orderCode = parts[1];
+        int bookingId;
+
+        try {
+            bookingId = Integer.parseInt(parts[2]);
+        } catch (NumberFormatException e) {
+            showScanError("ID pesanan pada QR tidak valid.");
+            return;
+        }
+
+        Booking booking = db.bookingDao().getById(bookingId);
+
+        if (booking == null
+                || !Booking.code(booking).equals(orderCode)) {
+            showScanError("Pesanan tidak ditemukan atau QR tidak valid.");
+            return;
+        }
+
+        Property property =
+                db.propertyDao().getById(booking.propertyId);
+
+        if (property == null
+                || property.ownerId != session.getUserId()) {
+            showScanError("Pesanan bukan milik properti Anda.");
+            return;
+        }
+
+        if (!Booking.STATUS_DIKONFIRMASI.equals(booking.status)) {
+            showScanError("Pesanan belum dikonfirmasi atau sudah selesai.");
+            return;
+        }
+
+        if (isAlreadyCheckedIn(booking.id)) {
+            showScanError("Pesanan ini sudah check-in sebelumnya.");
+            return;
+        }
+
+        showCheckInDialog(booking, property);
+    }
+
+    private boolean isAlreadyCheckedIn(int bookingId) {
+        Set<String> ids = checkInPrefs.getStringSet(
+                "checked_in_ids", new HashSet<>());
+
+        return ids != null && ids.contains(String.valueOf(bookingId));
+    }
+
+    private void saveCheckIn(int bookingId) {
+        Set<String> oldIds = checkInPrefs.getStringSet(
+                "checked_in_ids", new HashSet<>());
+
+        Set<String> newIds = oldIds == null
+                ? new HashSet<>()
+                : new HashSet<>(oldIds);
+
+        newIds.add(String.valueOf(bookingId));
+
+        checkInPrefs.edit()
+                .putStringSet("checked_in_ids", newIds)
+                .apply();
+    }
+
+    private void showCheckInDialog(
+            Booking booking, Property property) {
+
+        User guest = db.userDao().getById(booking.guestId);
+        RoomUnit room = db.roomUnitDao().getById(booking.roomId);
+
+        Dialog dialog = new Dialog(this);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(24, 24, 24, 24);
+        root.setBackgroundColor(Color.WHITE);
+
+        TextView title = new TextView(this);
+        title.setText("Verifikasi Check-in");
+        title.setTextSize(20);
+        title.setTextColor(Color.rgb(43, 58, 103));
+        title.setTypeface(null, Typeface.BOLD);
+
+        TextView code = makeDetail(
+                "Kode pesanan", Booking.code(booking));
+        TextView guestName = makeDetail(
+                "Nama tamu", guest != null ? guest.name : "-");
+        TextView propertyName = makeDetail(
+                "Penginapan", property.name);
+        TextView roomName = makeDetail(
+                "Kamar", room != null ? room.name : "-");
+        TextView date = makeDetail(
+                "Tanggal",
+                com.example.staysync.utils.DateUtil.format(booking.checkIn)
+                        + " - "
+                        + com.example.staysync.utils.DateUtil.format(
+                        booking.checkOut));
+
+        Button cancel = new Button(this);
+        cancel.setText("Batal");
+        cancel.setOnClickListener(v -> dialog.dismiss());
+
+        Button confirm = new Button(this);
+        confirm.setText("Tandai Hadir");
+        confirm.setTextColor(Color.WHITE);
+        confirm.setBackgroundTintList(
+                android.content.res.ColorStateList.valueOf(
+                        Color.rgb(108, 143, 232)));
+
+        confirm.setOnClickListener(v -> {
+            if (isAlreadyCheckedIn(booking.id)) {
+                dialog.dismiss();
+                showScanError("Pesanan ini sudah check-in sebelumnya.");
+                return;
+            }
+
+            saveCheckIn(booking.id);
+            dialog.dismiss();
+
+            Toast.makeText(this,
+                    "Check-in " + Booking.code(booking)
+                            + " berhasil dicatat.",
+                    Toast.LENGTH_LONG).show();
+
+            loadBookings();
+        });
+
+        root.addView(title);
+        root.addView(code);
+        root.addView(guestName);
+        root.addView(propertyName);
+        root.addView(roomName);
+        root.addView(date);
+
+        LinearLayout actions = new LinearLayout(this);
+        actions.setGravity(Gravity.END);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+        actions.addView(cancel);
+        actions.addView(confirm);
+        root.addView(actions);
+
+        dialog.setContentView(root);
+        dialog.show();
+
+        if (dialog.getWindow() != null) {
+            int width = (int) (getResources()
+                    .getDisplayMetrics().widthPixels * 0.90);
+
+            dialog.getWindow().setBackgroundDrawable(
+                    new ColorDrawable(Color.TRANSPARENT));
+            dialog.getWindow().setLayout(
+                    width, ViewGroup.LayoutParams.WRAP_CONTENT);
+        }
+    }
+
+    private TextView makeDetail(String label, String value) {
+        TextView text = new TextView(this);
+        text.setText(label + "\n" + value);
+        text.setTextSize(14);
+        text.setTextColor(Color.rgb(43, 58, 103));
+        text.setPadding(0, 12, 0, 4);
+        return text;
+    }
+
+    private void showScanError(String message) {
+        DialogUtil.showAlert(
+                this, "Check-in tidak dapat diproses",
+                message, null);
     }
 
     private void showProofDialog(String path) {
         Dialog dialog = new Dialog(this);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+
         ImageView img = new ImageView(this);
         img.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        int size = (int) (getResources().getDisplayMetrics().widthPixels * 0.85);
-        dialog.setContentView(img, new ViewGroup.LayoutParams(size, size));
+
+        int size = (int) (getResources()
+                .getDisplayMetrics().widthPixels * 0.85);
+
+        dialog.setContentView(
+                img, new ViewGroup.LayoutParams(size, size));
+
         Glide.with(this).load(new File(path)).into(img);
+
         if (dialog.getWindow() != null) {
-            dialog.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            dialog.getWindow().setBackgroundDrawable(
+                    new ColorDrawable(Color.TRANSPARENT));
         }
+
         dialog.show();
     }
 }

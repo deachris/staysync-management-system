@@ -43,6 +43,24 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
+
+        <TextView
+            android:id="@+id/tvCheckInState"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_button_outline_blue"
+            android:paddingStart="10dp"
+            android:paddingTop="5dp"
+            android:paddingEnd="10dp"
+            android:paddingBottom="5dp"
+            android:text="Sudah check-in"
+            android:textColor="#1B6B4F"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
+
         <!-- Guest Name -->
         <TextView
             android:id="@+id/tvGuestName"
