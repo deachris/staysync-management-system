@@ -85,7 +85,19 @@ public class BookingHistoryActivity extends AppCompatActivity {
         super.onResume();
         shakeDetector.start();
         autoCancelExpiredBookings();
+        autoCompleteFinishedBookings();
         loadData();
+    }
+
+    private void autoCompleteFinishedBookings() {
+        List<Booking> list = db.bookingDao().getByGuest(session.getUserId());
+        long now = System.currentTimeMillis();
+        for (Booking b : list) {
+            if (Booking.STATUS_DIKONFIRMASI.equals(b.status) && now > b.checkOut) {
+                b.status = Booking.STATUS_SELESAI;
+                db.bookingDao().update(b);
+            }
+        }
     }
 
     @Override

@@ -27,4 +27,10 @@ public interface BookingDao {
             "AND status != 'DIBATALKAN' " +
             "AND checkIn < :checkOut AND checkOut > :checkIn")
     int countConflicts(int roomId, long checkIn, long checkOut);
+
+    @Query("SELECT b.* FROM bookings b INNER JOIN properties p ON b.propertyId = p.id WHERE p.ownerId = :ownerId ORDER BY b.createdAt DESC")
+    List<Booking> getByOwner(int ownerId);
+
+    @Query("SELECT COUNT(*) FROM bookings b INNER JOIN properties p ON b.propertyId = p.id WHERE p.ownerId = :ownerId AND b.status = :status")
+    int countByOwnerAndStatus(int ownerId, String status);
 }
