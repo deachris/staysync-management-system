@@ -27,4 +27,7 @@ public interface RoomUnitDao {
 
     @Query("DELETE FROM rooms WHERE propertyId = :propertyId")
     void deleteByProperty(int propertyId);
+
+    @Query("SELECT MAX(capacity) FROM rooms WHERE propertyId = :propertyId")
+    int getMaxCapacityByProperty(int propertyId);
 }

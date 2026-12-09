@@ -292,6 +292,17 @@
                     android:text="Tidak ada penginapan yang cocok."
                     android:textColor="#6B7BA8"
                     android:textSize="14sp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnResetEmptyFilter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="16dp"
+                    android:text="Reset Filter"
+                    android:textColor="#FFFFFF"
+                    android:visibility="gone"
+                    app:backgroundTint="#6C8FE8"
+                    app:cornerRadius="24dp" />
             </LinearLayout>
         </FrameLayout>
 

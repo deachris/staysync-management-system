@@ -32,4 +32,7 @@
     <color name="white">#FFFFFF</color>
     <color name="black">#000000</color>
     <color name="transparent">#00000000</color>
+
+    <color name="filter_chip_text">#25324A</color>
+    <color name="filter_chip_stroke">#D5E2FF</color>
 </resources>
