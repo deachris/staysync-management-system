@@ -5,7 +5,7 @@ import android.os.Bundle;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.appcompat.app.AppCompatActivity;
+import com.example.staysync.activity.BaseActivity;
 import androidx.core.util.Pair;
 
 import com.example.staysync.R;
@@ -22,7 +22,7 @@ import com.google.android.material.datepicker.MaterialDatePicker;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
-public class BookingActivity extends AppCompatActivity {
+public class BookingActivity extends BaseActivity {
 
     private AppDatabase db;
     private SessionManager session;

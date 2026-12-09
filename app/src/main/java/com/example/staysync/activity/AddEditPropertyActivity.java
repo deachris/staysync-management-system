@@ -14,7 +14,7 @@ import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
-import androidx.appcompat.app.AppCompatActivity;
+import com.example.staysync.activity.BaseActivity;
 import androidx.core.content.ContextCompat;
 
 import com.example.staysync.R;
@@ -36,7 +36,7 @@ import com.example.staysync.utils.ImageUtil;
 import java.io.File;
 
 
-public class AddEditPropertyActivity extends AppCompatActivity {
+public class AddEditPropertyActivity extends BaseActivity {
 
     private final String[] types = {"Kos", "Homestay", "Villa", "Guesthouse", "Hotel"};
 

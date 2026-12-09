@@ -21,6 +21,9 @@ public interface BookingDao {
     @Query("SELECT * FROM bookings WHERE guestId = :guestId ORDER BY createdAt DESC")
     List<Booking> getByGuest(int guestId);
 
+    @Query("SELECT b.* FROM bookings b INNER JOIN properties p ON b.propertyId = p.id WHERE p.ownerId = :ownerId ORDER BY b.createdAt DESC")
+    List<Booking> getByOwner(int ownerId);
+
     // Bentrok jika rentang tanggal beririsan dengan pesanan lain yang belum dibatalkan.
     // Check-out hari X boleh dipakai check-in hari X oleh tamu lain (pakai < dan >, bukan <= dan >=).
     @Query("SELECT COUNT(*) FROM bookings WHERE roomId = :roomId " +

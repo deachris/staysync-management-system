@@ -9,7 +9,7 @@ import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
-import androidx.appcompat.app.AppCompatActivity;
+import com.example.staysync.activity.BaseActivity;
 import androidx.fragment.app.Fragment;
 
 import com.example.staysync.R;
@@ -33,7 +33,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-public class GuestMapActivity extends AppCompatActivity implements OnMapReadyCallback {
+public class GuestMapActivity extends BaseActivity implements OnMapReadyCallback {
 
     private AppDatabase db;
     private GoogleMap map;

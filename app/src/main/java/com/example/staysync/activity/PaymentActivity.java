@@ -17,7 +17,7 @@ import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
-import androidx.appcompat.app.AppCompatActivity;
+import com.example.staysync.activity.BaseActivity;
 import androidx.core.content.FileProvider;
 
 import com.bumptech.glide.Glide;
@@ -42,7 +42,7 @@ import java.util.Locale;
  * Sensor proximity: menutup sensor jarak (bagian atas ponsel) menyamarkan
  * nomor rekening supaya tidak terlihat orang di sekitar (mode privasi).
  */
-public class PaymentActivity extends AppCompatActivity
+public class PaymentActivity extends BaseActivity
         implements SensorEventListener {
 
     public static final long DEADLINE_MILLIS = 24L * 60 * 60 * 1000; // 24 jam

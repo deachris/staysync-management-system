@@ -9,14 +9,14 @@ import android.widget.RadioButton;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.appcompat.app.AppCompatActivity;
+import com.example.staysync.activity.BaseActivity;
 
 import com.example.staysync.R;
 import com.example.staysync.database.AppDatabase;
 import com.example.staysync.model.User;
 import com.example.staysync.utils.HashUtil;
 
-public class RegisterActivity extends AppCompatActivity {
+public class RegisterActivity extends BaseActivity {
 
     private EditText etName, etEmail, etPhone, etPassword;
     private RadioButton rbOwner;

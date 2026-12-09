@@ -7,7 +7,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
-import androidx.appcompat.app.AppCompatActivity;
+import com.example.staysync.activity.BaseActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -25,7 +25,7 @@ import com.example.staysync.utils.ShakeDetector;
 
 import java.util.List;
 
-public class BookingHistoryActivity extends AppCompatActivity {
+public class BookingHistoryActivity extends BaseActivity {
 
     private AppDatabase db;
     private SessionManager session;

@@ -6,7 +6,7 @@ import android.view.View;
 import android.widget.ImageView;
 import android.widget.TextView;
 
-import androidx.appcompat.app.AppCompatActivity;
+import com.example.staysync.activity.BaseActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -31,7 +31,7 @@ import java.io.File;
 import java.util.List;
 import java.util.Locale;
 
-public class PropertyDetailActivity extends AppCompatActivity {
+public class PropertyDetailActivity extends BaseActivity {
 
     private AppDatabase db;
     private SessionManager session;

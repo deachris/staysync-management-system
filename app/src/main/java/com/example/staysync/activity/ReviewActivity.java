@@ -14,7 +14,7 @@ import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
-import androidx.appcompat.app.AppCompatActivity;
+import com.example.staysync.activity.BaseActivity;
 import androidx.core.content.FileProvider;
 
 import com.bumptech.glide.Glide;
@@ -38,7 +38,7 @@ import java.util.Locale;
  * Sensor cahaya: memantau pencahayaan sekitar — kalau terlalu gelap,
  * pengguna diperingatkan sebelum memotret supaya foto review tetap jelas.
  */
-public class ReviewActivity extends AppCompatActivity
+public class ReviewActivity extends BaseActivity
         implements SensorEventListener {
 
     /** Batas lux: di bawah ini foto berisiko gelap. */
@@ -112,7 +112,7 @@ public class ReviewActivity extends AppCompatActivity
             tvLightHint.setVisibility(View.GONE);
         } else {
             tvLightHint.setVisibility(View.VISIBLE);
-            tvLightHint.setText("💡 Membaca sensor cahaya sekitar...");
+            tvLightHint.setText("Membaca sensor cahaya sekitar...");
         }
 
         cameraLauncher = registerForActivityResult(
@@ -158,19 +158,18 @@ public class ReviewActivity extends AppCompatActivity
         if (tvLightHint == null || lightSensor == null) return;
         tvLightHint.setVisibility(View.VISIBLE);
         if (lastLux < 0) {
-            tvLightHint.setText("💡 Membaca sensor cahaya sekitar...");
+            tvLightHint.setText("Membaca sensor cahaya sekitar...");
             tvLightHint.setTextColor(0xFF6D4C00);
             return;
         }
-        int luxInt = Math.round(lastLux);
         if (lastLux < DARK_LUX) {
-            tvLightHint.setText(String.format(Locale.US, "💡 Cahaya redup (%d lux) — foto berisiko gelap", luxInt));
+            tvLightHint.setText("Cahaya redup, foto berisiko gelap");
             tvLightHint.setTextColor(0xFFC62828);
         } else if (lastLux < BRIGHT_LUX) {
-            tvLightHint.setText(String.format(Locale.US, "💡 Cahaya cukup (%d lux) untuk foto", luxInt));
+            tvLightHint.setText("Cahaya cukup untuk foto");
             tvLightHint.setTextColor(0xFF6D4C00);
         } else {
-            tvLightHint.setText(String.format(Locale.US, "💡 Cahaya terang (%d lux) — kondisi ideal untuk foto", luxInt));
+            tvLightHint.setText("Cahaya terang, kondisi ideal untuk foto");
             tvLightHint.setTextColor(0xFF2E7D32);
         }
     }

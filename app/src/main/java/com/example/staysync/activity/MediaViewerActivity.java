@@ -10,7 +10,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.OnBackPressedCallback;
-import androidx.appcompat.app.AppCompatActivity;
+import com.example.staysync.activity.BaseActivity;
 import androidx.viewpager2.widget.ViewPager2;
 
 import com.example.staysync.R;
@@ -23,7 +23,7 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
-public class MediaViewerActivity extends AppCompatActivity {
+public class MediaViewerActivity extends BaseActivity {
 
     private AppDatabase db;
     private ViewPager2 viewPager;

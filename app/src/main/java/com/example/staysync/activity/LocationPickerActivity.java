@@ -14,7 +14,7 @@ import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
-import androidx.appcompat.app.AppCompatActivity;
+import com.example.staysync.activity.BaseActivity;
 import androidx.fragment.app.Fragment;
 
 import com.example.staysync.R;
@@ -34,7 +34,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /** Pemilik memilih lokasi properti: cari alamat, ketuk peta, atau geser marker. */
-public class LocationPickerActivity extends AppCompatActivity implements OnMapReadyCallback {
+public class LocationPickerActivity extends BaseActivity implements OnMapReadyCallback {
 
     public static final String EXTRA_LAT = "lat";
     public static final String EXTRA_LNG = "lng";

@@ -7,7 +7,7 @@ import android.widget.EditText;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.appcompat.app.AppCompatActivity;
+import com.example.staysync.activity.BaseActivity;
 
 import com.example.staysync.R;
 import com.example.staysync.database.AppDatabase;
@@ -15,7 +15,7 @@ import com.example.staysync.model.User;
 import com.example.staysync.utils.HashUtil;
 import com.example.staysync.utils.SessionManager;
 
-public class LoginActivity extends AppCompatActivity {
+public class LoginActivity extends BaseActivity {
 
     private EditText etEmail, etPassword;
     private AppDatabase db;
