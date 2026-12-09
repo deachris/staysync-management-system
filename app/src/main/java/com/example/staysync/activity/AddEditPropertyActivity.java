@@ -14,13 +14,13 @@ import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
-import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 
 import com.example.staysync.R;
 import com.example.staysync.database.AppDatabase;
 import com.example.staysync.model.Property;
+import com.example.staysync.utils.DialogUtil;
 import com.example.staysync.utils.SessionManager;
 import com.google.android.gms.location.FusedLocationProviderClient;
 import com.google.android.gms.location.LocationServices;
@@ -119,8 +119,10 @@ public class AddEditPropertyActivity extends AppCompatActivity {
         });
         btnGallery.setOnClickListener(v -> galleryLauncher.launch("image/*"));
 
-        spType.setAdapter(new ArrayAdapter<>(this,
-                android.R.layout.simple_spinner_dropdown_item, types));
+        ArrayAdapter<String> typeAdapter = new ArrayAdapter<>(this,
+                R.layout.item_spinner, types);
+        typeAdapter.setDropDownViewResource(R.layout.item_spinner_dropdown);
+        spType.setAdapter(typeAdapter);
 
         // Peminta izin lokasi (hasilnya diterima di sini)
         permissionLauncher = registerForActivityResult(
@@ -293,16 +295,11 @@ public class AddEditPropertyActivity extends AppCompatActivity {
     }
 
     private void confirmDelete() {
-        new AlertDialog.Builder(this)
-                .setTitle("Hapus properti?")
-                .setMessage("Semua kamar di properti ini juga akan terhapus.")
-                .setPositiveButton("Hapus", (d, w) -> {
-                    db.roomUnitDao().deleteByProperty(current.id);
-                    db.propertyDao().delete(current);
-                    Toast.makeText(this, "Properti dihapus", Toast.LENGTH_SHORT).show();
-                    finish();
-                })
-                .setNegativeButton("Batal", null)
-                .show();
+        DialogUtil.showConfirm(this, "Hapus properti?", "Semua kamar di properti ini juga akan terhapus.", "Hapus", () -> {
+            db.roomUnitDao().deleteByProperty(current.id);
+            db.propertyDao().delete(current);
+            Toast.makeText(this, "Properti dihapus", Toast.LENGTH_SHORT).show();
+            finish();
+        });
     }
 }

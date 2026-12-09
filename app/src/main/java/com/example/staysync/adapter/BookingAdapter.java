@@ -2,6 +2,7 @@ package com.example.staysync.adapter;
 
 import android.content.Context;
 import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -62,24 +63,26 @@ public class BookingAdapter extends RecyclerView.Adapter<BookingAdapter.VH> {
         h.tvCode.setText(Booking.code(b));
         h.tvProperty.setText(p != null ? p.name : "(Penginapan dihapus)");
         h.tvRoom.setText(r != null ? r.name : "(Kamar dihapus)");
-        h.tvDates.setText(DateUtil.format(b.checkIn) + " → " + DateUtil.format(b.checkOut)
-                + "  •  " + b.nights + " malam  •  " + b.guestCount + " tamu");
+
+        h.tvCheckIn.setText(DateUtil.format(b.checkIn));
+        h.tvCheckOut.setText(DateUtil.format(b.checkOut));
+        h.tvGuests.setText(b.guestCount + " tamu");
+        h.tvNights.setText(b.nights + " malam");
+
         h.tvTotal.setText(DateUtil.rupiah(b.totalPrice));
 
         h.tvStatus.setText(Booking.label(b.status));
-        h.tvStatus.setBackgroundColor(Color.parseColor(statusColor(b.status)));
+        applyStatusStyle(h.tvStatus, b.status);
 
         boolean canCancel = Booking.STATUS_MENUNGGU_PEMBAYARAN.equals(b.status);
         h.btnCancel.setVisibility(canCancel ? View.VISIBLE : View.GONE);
         h.btnCancel.setOnClickListener(v -> listener.onCancel(b));
 
-        // Tombol bayar muncul saat pesanan menunggu pembayaran (belum terlambat 24 jam)
         boolean canPay = Booking.STATUS_MENUNGGU_PEMBAYARAN.equals(b.status)
                 && b.createdAt > System.currentTimeMillis() - PaymentActivity.DEADLINE_MILLIS;
         h.btnPay.setVisibility(canPay ? View.VISIBLE : View.GONE);
         h.btnPay.setOnClickListener(v -> listener.onPay(b));
 
-        // Review hanya untuk pesanan selesai yang belum direview
         boolean canReview = Booking.STATUS_SELESAI.equals(b.status)
                 && db.reviewDao().getByBooking(b.id) == null;
         h.btnReview.setVisibility(canReview ? View.VISIBLE : View.GONE);
@@ -88,11 +91,27 @@ public class BookingAdapter extends RecyclerView.Adapter<BookingAdapter.VH> {
         h.btnShare.setOnClickListener(v -> listener.onShare(b));
     }
 
-    private String statusColor(String status) {
-        if (Booking.STATUS_DIKONFIRMASI.equals(status)
-                || Booking.STATUS_SELESAI.equals(status)) return "#C8E6C9"; // hijau muda
-        if (Booking.STATUS_DIBATALKAN.equals(status)) return "#FFCDD2";     // merah muda
-        return "#FFE082";                                                   // kuning (menunggu)
+    private void applyStatusStyle(TextView tv, String status) {
+        String bgColor;
+        String textColor;
+
+        if (Booking.STATUS_DIKONFIRMASI.equals(status) || Booking.STATUS_SELESAI.equals(status)) {
+            bgColor = "#D7F3EA";
+            textColor = "#1B6B4F";
+        } else if (Booking.STATUS_DIBATALKAN.equals(status)) {
+            bgColor = "#FDE2E4";
+            textColor = "#A12B35";
+        } else { // MENUNGGU_PEMBAYARAN, MENUNGGU_KONFIRMASI
+            bgColor = "#FFF1CC";
+            textColor = "#8A6100";
+        }
+
+        tv.setTextColor(Color.parseColor(textColor));
+        GradientDrawable shape = new GradientDrawable();
+        shape.setShape(GradientDrawable.RECTANGLE);
+        shape.setColor(Color.parseColor(bgColor));
+        shape.setCornerRadius(20 * tv.getResources().getDisplayMetrics().density);
+        tv.setBackground(shape);
     }
 
     @Override
@@ -101,7 +120,7 @@ public class BookingAdapter extends RecyclerView.Adapter<BookingAdapter.VH> {
     }
 
     static class VH extends RecyclerView.ViewHolder {
-        TextView tvCode, tvStatus, tvProperty, tvRoom, tvDates, tvTotal;
+        TextView tvCode, tvStatus, tvProperty, tvRoom, tvCheckIn, tvCheckOut, tvGuests, tvNights, tvTotal;
         MaterialButton btnShare, btnCancel, btnPay, btnReview;
 
         VH(@NonNull View v) {
@@ -110,7 +129,10 @@ public class BookingAdapter extends RecyclerView.Adapter<BookingAdapter.VH> {
             tvStatus = v.findViewById(R.id.tvStatus);
             tvProperty = v.findViewById(R.id.tvProperty);
             tvRoom = v.findViewById(R.id.tvRoom);
-            tvDates = v.findViewById(R.id.tvDates);
+            tvCheckIn = v.findViewById(R.id.tvCheckIn);
+            tvCheckOut = v.findViewById(R.id.tvCheckOut);
+            tvGuests = v.findViewById(R.id.tvGuests);
+            tvNights = v.findViewById(R.id.tvNights);
             tvTotal = v.findViewById(R.id.tvTotal);
             btnShare = v.findViewById(R.id.btnShare);
             btnCancel = v.findViewById(R.id.btnCancel);

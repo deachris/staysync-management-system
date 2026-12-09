@@ -1,7 +1,11 @@
 package com.example.staysync.activity;
 
+import android.content.Intent;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
 import android.widget.EditText;
 import android.widget.Spinner;
@@ -18,6 +22,7 @@ import com.example.staysync.adapter.RoomAdapter;
 import com.example.staysync.database.AppDatabase;
 import com.example.staysync.model.Property;
 import com.example.staysync.model.RoomUnit;
+import com.example.staysync.utils.DialogUtil;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 
 import java.util.List;
@@ -71,14 +76,22 @@ public class RoomListActivity extends AppCompatActivity {
 
     private void showRoomDialog(RoomUnit room) {
         View view = getLayoutInflater().inflate(R.layout.dialog_room, null);
+        TextView tvDialogTitle = view.findViewById(R.id.tvDialogTitle);
         EditText etName = view.findViewById(R.id.etRoomName);
         EditText etPrice = view.findViewById(R.id.etRoomPrice);
         EditText etCapacity = view.findViewById(R.id.etRoomCapacity);
         Spinner spStatus = view.findViewById(R.id.spRoomStatus);
         View btnMedia = view.findViewById(R.id.btnRoomMedia);
+        View btnSave = view.findViewById(R.id.btnDialogSave);
+        View btnCancel = view.findViewById(R.id.btnDialogCancel);
+        TextView btnDelete = view.findViewById(R.id.btnDialogDelete);
 
-        spStatus.setAdapter(new ArrayAdapter<>(this,
-                android.R.layout.simple_spinner_dropdown_item, statuses));
+        tvDialogTitle.setText(room == null ? "Tambah Kamar" : "Edit Kamar");
+
+        ArrayAdapter<String> statusAdapter = new ArrayAdapter<>(this,
+                R.layout.item_spinner, statuses);
+        statusAdapter.setDropDownViewResource(R.layout.item_spinner_dropdown);
+        spStatus.setAdapter(statusAdapter);
 
         if (room != null) {
             etName.setText(room.name);
@@ -92,33 +105,44 @@ public class RoomListActivity extends AppCompatActivity {
             }
             btnMedia.setVisibility(View.VISIBLE);
             btnMedia.setOnClickListener(v -> {
-                android.content.Intent i = new android.content.Intent(this, RoomMediaActivity.class);
+                Intent i = new Intent(this, RoomMediaActivity.class);
                 i.putExtra("room_id", room.id);
                 i.putExtra("room_name", room.name);
                 startActivity(i);
             });
+            btnDelete.setVisibility(View.VISIBLE);
+        } else {
+            btnDelete.setVisibility(View.GONE);
         }
 
-        AlertDialog.Builder builder = new AlertDialog.Builder(this)
-                .setTitle(room == null ? "Tambah Kamar" : "Edit Kamar")
+        AlertDialog dialog = new AlertDialog.Builder(this)
                 .setView(view)
-                .setPositiveButton("Simpan", null)
-                .setNegativeButton("Batal", null);
+                .create();
 
-        if (room != null) {
-            builder.setNeutralButton("Hapus", (d, w) -> {
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+        }
+
+        dialog.show();
+
+        if (dialog.getWindow() != null) {
+            int width = (int) (getResources().getDisplayMetrics().widthPixels * 0.92);
+            dialog.getWindow().setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT);
+        }
+
+        btnCancel.setOnClickListener(v -> dialog.dismiss());
+
+        btnDelete.setOnClickListener(v -> {
+            DialogUtil.showConfirm(this, "Hapus Kamar", "Yakin ingin menghapus kamar ini?", "Hapus", () -> {
                 db.roomMediaDao().deleteByRoom(room.id);
                 db.roomUnitDao().delete(room);
                 Toast.makeText(this, "Kamar dihapus", Toast.LENGTH_SHORT).show();
+                dialog.dismiss();
                 loadRooms();
             });
-        }
+        });
 
-        AlertDialog dialog = builder.create();
-        dialog.show();
-
-        // Listener dipasang manual supaya dialog tidak tertutup saat input salah
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+        btnSave.setOnClickListener(v -> {
             String name = etName.getText().toString().trim();
             String priceStr = etPrice.getText().toString().trim();
             String capStr = etCapacity.getText().toString().trim();

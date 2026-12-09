@@ -105,11 +105,23 @@ public class PropertyDetailActivity extends AppCompatActivity {
         });
 
         RecyclerView rv = findViewById(R.id.rvRooms);
-        GuestRoomAdapter adapter = new GuestRoomAdapter(this, room -> {
-            Intent i = new Intent(this, BookingActivity.class);
-            i.putExtra("property_id", property.id);
-            i.putExtra("room_id", room.id);
-            startActivity(i);
+        GuestRoomAdapter adapter = new GuestRoomAdapter(this, new GuestRoomAdapter.Listener() {
+            @Override
+            public void onBook(RoomUnit room) {
+                Intent i = new Intent(PropertyDetailActivity.this, BookingActivity.class);
+                i.putExtra("property_id", property.id);
+                i.putExtra("room_id", room.id);
+                startActivity(i);
+            }
+
+            @Override
+            public void onViewMedia(RoomUnit room) {
+                Intent i = new Intent(PropertyDetailActivity.this, RoomMediaActivity.class);
+                i.putExtra("room_id", room.id);
+                i.putExtra("room_name", room.name);
+                i.putExtra("read_only", true);
+                startActivity(i);
+            }
         });
         rv.setLayoutManager(new LinearLayoutManager(this));
         rv.setAdapter(adapter);
@@ -142,7 +154,6 @@ public class PropertyDetailActivity extends AppCompatActivity {
                 qibla, QiblaCalculator.cardinalDirection(qibla)));
 
         compass = new CompassSensorManager(this, (trueAzimuth, accuracy) -> {
-            // Sudut jarum = arah kiblat - arah hadap perangkat
             float needle = (float) ((qibla - trueAzimuth + 360) % 360);
             imgNeedle.setRotation(-needle);
         });
@@ -185,7 +196,7 @@ public class PropertyDetailActivity extends AppCompatActivity {
             tvAiSummary.setVisibility(View.VISIBLE);
             List<Review> reviews = db.reviewDao().getByProperty(property.id);
             aiService.summarizeReviews(reviews, property.name, (summary, fromAi) -> {
-                tvAiSummary.setText((fromAi ? "🤖 AI: " : "Ringkasan: ") + summary);
+                tvAiSummary.setText((fromAi ? "Ringkasan AI: " : "Ringkasan: ") + summary);
                 tvAiSummary.setVisibility(View.VISIBLE);
             });
         });
@@ -199,7 +210,7 @@ public class PropertyDetailActivity extends AppCompatActivity {
 
         Double avg = db.reviewDao().avgRating(property.id);
         if (avg != null && reviews.size() > 0) {
-            tvAvgRating.setText(String.format(Locale.US, "%.1f ★  (%d review)",
+            tvAvgRating.setText(String.format(Locale.US, "%.1f Rating (%d review)",
                     avg, reviews.size()));
             tvAvgRating.setVisibility(View.VISIBLE);
         } else {

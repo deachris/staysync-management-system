@@ -1,15 +1,12 @@
 package com.example.staysync.activity;
 
+import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.View;
-import android.view.ViewGroup;
-import android.widget.FrameLayout;
-import android.widget.ImageView;
-import android.widget.MediaController;
 import android.widget.TextView;
 import android.widget.Toast;
-import android.widget.VideoView;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
@@ -19,24 +16,28 @@ import androidx.core.content.FileProvider;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.bumptech.glide.Glide;
 import com.example.staysync.R;
 import com.example.staysync.adapter.MediaAdapter;
 import com.example.staysync.database.AppDatabase;
 import com.example.staysync.model.RoomMedia;
-import com.example.staysync.model.RoomUnit;
+import com.example.staysync.utils.DialogUtil;
 import com.example.staysync.utils.ImageUtil;
+import com.google.android.material.chip.ChipGroup;
 
 import java.io.File;
+import java.util.ArrayList;
 import java.util.List;
 
 public class RoomMediaActivity extends AppCompatActivity {
 
     private AppDatabase db;
     private MediaAdapter adapter;
-    private TextView tvEmpty;
+    private View tvEmpty;
     private RecyclerView rv;
     private int roomId;
+    private boolean isReadOnly = false;
+    private String mediaFilter = "ALL";
+    private final List<RoomMedia> currentMediaList = new ArrayList<>();
 
     private File pendingFile;
     private ActivityResultLauncher<Uri> photoLauncher;
@@ -50,10 +51,15 @@ public class RoomMediaActivity extends AppCompatActivity {
 
         db = AppDatabase.getInstance(this);
         roomId = getIntent().getIntExtra("room_id", -1);
+        Log.e("RoomMedia", "roomId=" + roomId);
         if (roomId == -1) {
+            Log.e("RoomMedia", "RoomId tidak valid (-1), menutup activity");
+            Toast.makeText(this, "Kamar tidak ditemukan", Toast.LENGTH_SHORT).show();
             finish();
             return;
         }
+
+        isReadOnly = getIntent().getBooleanExtra("read_only", false);
 
         TextView tvRoomTitle = findViewById(R.id.tvRoomTitle);
         String roomName = getIntent().getStringExtra("room_name");
@@ -62,41 +68,72 @@ public class RoomMediaActivity extends AppCompatActivity {
         tvEmpty = findViewById(R.id.tvEmptyMedia);
         rv = findViewById(R.id.rvMedia);
 
+        View layoutButtons = findViewById(R.id.layoutMediaButtons);
+        if (isReadOnly && layoutButtons != null) {
+            layoutButtons.setVisibility(View.GONE);
+        }
+
+        ChipGroup chipGroup = findViewById(R.id.chipGroupMedia);
+        if (chipGroup != null) {
+            chipGroup.setOnCheckedStateChangeListener((group, ids) -> {
+                if (ids.isEmpty()) return;
+                int id = ids.get(0);
+                if (id == R.id.chipMediaPhoto) mediaFilter = "PHOTO";
+                else if (id == R.id.chipMediaVideo) mediaFilter = "VIDEO";
+                else mediaFilter = "ALL";
+                loadMedia();
+            });
+        }
+
         adapter = new MediaAdapter(new MediaAdapter.Listener() {
             @Override
             public void onClick(RoomMedia media) {
-                if ("VIDEO".equals(media.type)) playVideo(media);
-                else showPhoto(media);
+                int index = currentMediaList.indexOf(media);
+                if (index != -1) {
+                    openViewer(index);
+                }
             }
 
             @Override
             public void onLongClick(RoomMedia media) {
-                confirmDelete(media);
+                if (!isReadOnly) confirmDelete(media);
             }
         });
         rv.setLayoutManager(new GridLayoutManager(this, 2));
         rv.setAdapter(adapter);
 
-        photoLauncher = registerForActivityResult(
-                new ActivityResultContracts.TakePicture(), success -> {
-                    if (success && pendingFile != null) saveMedia("PHOTO");
+        if (!isReadOnly) {
+            photoLauncher = registerForActivityResult(
+                    new ActivityResultContracts.TakePicture(), success -> {
+                        if (success && pendingFile != null) saveMedia("PHOTO");
+                    });
+
+            videoLauncher = registerForActivityResult(
+                    new ActivityResultContracts.CaptureVideo(), success -> {
+                        if (success && pendingFile != null) saveMedia("VIDEO");
+                    });
+
+            View btnPhoto = findViewById(R.id.btnAddPhoto);
+            if (btnPhoto != null) {
+                btnPhoto.setOnClickListener(v -> {
+                    pendingFile = ImageUtil.createImageFile(this);
+                    photoLauncher.launch(uriFor(pendingFile));
                 });
+            }
 
-        videoLauncher = registerForActivityResult(
-                new ActivityResultContracts.CaptureVideo(), success -> {
-                    if (success && pendingFile != null) saveMedia("VIDEO");
+            View btnVideo = findViewById(R.id.btnAddVideo);
+            if (btnVideo != null) {
+                btnVideo.setOnClickListener(v -> {
+                    pendingFile = ImageUtil.createVideoFile(this);
+                    videoLauncher.launch(uriFor(pendingFile));
                 });
+            }
+        }
+    }
 
-        findViewById(R.id.btnAddPhoto).setOnClickListener(v -> {
-            pendingFile = ImageUtil.createImageFile(this);
-            photoLauncher.launch(uriFor(pendingFile));
-        });
-
-        findViewById(R.id.btnAddVideo).setOnClickListener(v -> {
-            pendingFile = ImageUtil.createVideoFile(this);
-            videoLauncher.launch(uriFor(pendingFile));
-        });
-
+    @Override
+    protected void onResume() {
+        super.onResume();
         loadMedia();
     }
 
@@ -116,59 +153,40 @@ public class RoomMediaActivity extends AppCompatActivity {
     }
 
     private void loadMedia() {
-        List<RoomMedia> list = db.roomMediaDao().getByRoom(roomId);
-        adapter.setItems(list);
-        boolean empty = list.isEmpty();
-        tvEmpty.setVisibility(empty ? View.VISIBLE : View.GONE);
-        rv.setVisibility(empty ? View.GONE : View.VISIBLE);
+        List<RoomMedia> rawList = db.roomMediaDao().getByRoom(roomId);
+        currentMediaList.clear();
+        for (RoomMedia m : rawList) {
+            if ("PHOTO".equals(mediaFilter) && !"PHOTO".equals(m.type)) continue;
+            if ("VIDEO".equals(mediaFilter) && !"VIDEO".equals(m.type)) continue;
+            currentMediaList.add(m);
+        }
+
+        adapter.setItems(currentMediaList);
+        boolean empty = currentMediaList.isEmpty();
+        if (tvEmpty != null) tvEmpty.setVisibility(empty ? View.VISIBLE : View.GONE);
+        if (rv != null) rv.setVisibility(empty ? View.GONE : View.VISIBLE);
     }
 
-    private void showPhoto(RoomMedia media) {
-        FrameLayout container = new FrameLayout(this);
+    private void openViewer(int position) {
+        if (currentMediaList.isEmpty()) return;
+        int[] mediaIds = new int[currentMediaList.size()];
+        for (int i = 0; i < currentMediaList.size(); i++) {
+            mediaIds[i] = currentMediaList.get(i).id;
+        }
 
-        ImageView img = new ImageView(this);
-        img.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        int height = (int) (getResources().getDisplayMetrics().heightPixels * 0.6f);
-        container.addView(img, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, height));
-
-        Glide.with(this).load(new File(media.path)).into(img);
-
-        new AlertDialog.Builder(this)
-                .setView(container)
-                .setPositiveButton("Tutup", null)
-                .show();
-    }
-
-    private void playVideo(RoomMedia media) {
-        VideoView video = new VideoView(this);
-        FrameLayout container = new FrameLayout(this);
-        container.addView(video, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 700));
-
-        MediaController controller = new MediaController(this);
-        controller.setAnchorView(video);
-        video.setMediaController(controller);
-        video.setVideoURI(Uri.fromFile(new File(media.path)));
-
-        AlertDialog dialog = new AlertDialog.Builder(this)
-                .setView(container)
-                .setPositiveButton("Tutup", null)
-                .create();
-        dialog.setOnDismissListener(d -> video.stopPlayback());
-        dialog.show();
-        video.start();
+        Intent intent = new Intent(this, MediaViewerActivity.class);
+        intent.putExtra("media_ids", mediaIds);
+        intent.putExtra("start_index", position);
+        intent.putExtra("read_only", isReadOnly);
+        startActivity(intent);
+        overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
     }
 
     private void confirmDelete(RoomMedia media) {
-        new AlertDialog.Builder(this)
-                .setTitle("Hapus dokumentasi ini?")
-                .setPositiveButton("Hapus", (d, w) -> {
-                    new File(media.path).delete();
-                    db.roomMediaDao().delete(media);
-                    loadMedia();
-                })
-                .setNegativeButton("Batal", null)
-                .show();
+        DialogUtil.showConfirm(this, "Hapus dokumentasi ini?", "Dokumentasi yang dihapus tidak dapat dikembalikan.", "Hapus", () -> {
+            new File(media.path).delete();
+            db.roomMediaDao().delete(media);
+            loadMedia();
+        });
     }
 }

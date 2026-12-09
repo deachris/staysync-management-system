@@ -56,6 +56,10 @@
         <activity
             android:name=".activity.RoomMediaActivity"
             android:exported="false" />
+        <activity
+            android:name=".activity.MediaViewerActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
 
         <!-- Tahap B: sisi pengunjung -->
         <activity

@@ -70,7 +70,8 @@ public class MediaAdapter extends RecyclerView.Adapter<MediaAdapter.VH> {
 
     static class VH extends RecyclerView.ViewHolder {
         ImageView img;
-        TextView tvPlay, tvDate;
+        View tvPlay;
+        TextView tvDate;
 
         VH(@NonNull View v) {
             super(v);

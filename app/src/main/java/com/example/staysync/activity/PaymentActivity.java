@@ -13,7 +13,6 @@ import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
-import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.FileProvider;
 
@@ -25,6 +24,7 @@ import com.example.staysync.model.Payment;
 import com.example.staysync.model.Property;
 import com.example.staysync.model.RoomUnit;
 import com.example.staysync.utils.DateUtil;
+import com.example.staysync.utils.DialogUtil;
 import com.example.staysync.utils.ImageUtil;
 import com.example.staysync.utils.SessionManager;
 
@@ -155,12 +155,7 @@ public class PaymentActivity extends AppCompatActivity {
         boolean canUpload = Payment.STATUS_MENUNGGU.equals(payment.status)
                 && Booking.STATUS_MENUNGGU_PEMBAYARAN.equals(booking.status);
         btnUpload.setVisibility(canUpload ? View.VISIBLE : View.GONE);
-        btnUpload.setOnClickListener(v -> new AlertDialog.Builder(this)
-                .setTitle("Unggah bukti transfer")
-                .setMessage("Pilih sumber gambar bukti transfer.")
-                .setPositiveButton("Kamera", (d, w) -> btnCamera.performClick())
-                .setNegativeButton("Galeri", (d, w) -> btnGallery.performClick())
-                .show());
+        btnUpload.setOnClickListener(v -> DialogUtil.showConfirm(this, "Unggah bukti transfer", "Pilih sumber gambar bukti transfer.", "Kamera", "Galeri", () -> btnCamera.performClick(), () -> btnGallery.performClick()));
 
         tvStatus.setText(Payment.label(payment.status));
         if (Payment.STATUS_DIUPLOAD.equals(payment.status)) {
@@ -270,13 +265,8 @@ public class PaymentActivity extends AppCompatActivity {
         db.bookingDao().update(booking);
 
         stopCountdown();
-        new AlertDialog.Builder(this)
-                .setTitle("Bukti terkirim")
-                .setMessage("Bukti transfer berhasil diunggah. Menunggu konfirmasi pemilik.\n"
-                        + "Pesanan: " + Booking.code(booking))
-                .setCancelable(false)
-                .setPositiveButton("OK", (d, w) -> finish())
-                .show();
+        DialogUtil.showAlert(this, "Bukti terkirim", "Bukti transfer berhasil diunggah. Menunggu konfirmasi pemilik.\n"
+                + "Pesanan: " + Booking.code(booking), () -> finish());
         loadPayment();
     }
 

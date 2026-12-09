@@ -19,6 +19,7 @@ import com.example.staysync.model.Payment;
 import com.example.staysync.model.Property;
 import com.example.staysync.model.RoomUnit;
 import com.example.staysync.utils.DateUtil;
+import com.example.staysync.utils.DialogUtil;
 import com.example.staysync.utils.SessionManager;
 
 import java.util.List;
@@ -95,22 +96,18 @@ public class BookingHistoryActivity extends AppCompatActivity {
         List<Booking> list = db.bookingDao().getByGuest(session.getUserId());
         adapter.setItems(list);
         boolean empty = list.isEmpty();
-        tvEmpty.setVisibility(empty ? View.VISIBLE : View.GONE);
+        View layoutEmpty = findViewById(R.id.layoutEmpty);
+        if (layoutEmpty != null) layoutEmpty.setVisibility(empty ? View.VISIBLE : View.GONE);
         rv.setVisibility(empty ? View.GONE : View.VISIBLE);
     }
 
     private void confirmCancel(Booking b) {
-        new AlertDialog.Builder(this)
-                .setTitle("Batalkan pesanan?")
-                .setMessage("Pesanan " + Booking.code(b) + " akan dibatalkan.")
-                .setPositiveButton("Batalkan Pesanan", (d, w) -> {
-                    b.status = Booking.STATUS_DIBATALKAN;
-                    db.bookingDao().update(b);
-                    Toast.makeText(this, "Pesanan dibatalkan", Toast.LENGTH_SHORT).show();
-                    loadData();
-                })
-                .setNegativeButton("Kembali", null)
-                .show();
+        DialogUtil.showConfirm(this, "Batalkan pesanan?", "Pesanan " + Booking.code(b) + " akan dibatalkan.", "Batalkan", () -> {
+            b.status = Booking.STATUS_DIBATALKAN;
+            db.bookingDao().update(b);
+            Toast.makeText(this, "Pesanan dibatalkan", Toast.LENGTH_SHORT).show();
+            loadData();
+        });
     }
 
     /** Bagikan invoice sebagai teks lewat implicit Intent ACTION_SEND. */

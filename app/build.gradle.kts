@@ -62,6 +62,11 @@ dependencies {
 
     // Tampilkan foto
     implementation("com.github.bumptech.glide:glide:4.16.0")
+    implementation("androidx.viewpager2:viewpager2:1.1.0")
+
+    // Media3 ExoPlayer
+    implementation("androidx.media3:media3-exoplayer:1.11.1")
+    implementation("androidx.media3:media3-ui:1.11.1")
 
     // GPS dan Maps (dipakai di tahap berikutnya)
     implementation("com.google.android.gms:play-services-location:21.3.0")

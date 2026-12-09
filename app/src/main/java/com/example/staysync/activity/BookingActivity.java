@@ -5,7 +5,6 @@ import android.os.Bundle;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.util.Pair;
 
@@ -15,6 +14,7 @@ import com.example.staysync.model.Booking;
 import com.example.staysync.model.Property;
 import com.example.staysync.model.RoomUnit;
 import com.example.staysync.utils.DateUtil;
+import com.example.staysync.utils.DialogUtil;
 import com.example.staysync.utils.SessionManager;
 import com.google.android.material.datepicker.CalendarConstraints;
 import com.google.android.material.datepicker.DateValidatorPointForward;
@@ -138,11 +138,7 @@ public class BookingActivity extends AppCompatActivity {
 
         // Cek bentrok tanggal dengan pesanan lain
         if (db.bookingDao().countConflicts(room.id, checkIn, checkOut) > 0) {
-            new AlertDialog.Builder(this)
-                    .setTitle("Tanggal tidak tersedia")
-                    .setMessage("Kamar ini sudah dipesan pada tanggal tersebut. Silakan pilih tanggal lain.")
-                    .setPositiveButton("OK", null)
-                    .show();
+            DialogUtil.showAlert(this, "Tanggal tidak tersedia", "Kamar ini sudah dipesan pada tanggal tersebut. Silakan pilih tanggal lain.", null);
             return;
         }
 
@@ -159,16 +155,11 @@ public class BookingActivity extends AppCompatActivity {
         b.createdAt = System.currentTimeMillis();
         b.id = (int) db.bookingDao().insert(b);
 
-        new AlertDialog.Builder(this)
-                .setTitle("Pesanan dibuat")
-                .setMessage("Pesanan " + Booking.code(b) + " berhasil dibuat.\n"
-                        + "Total: " + DateUtil.rupiah(b.totalPrice) + "\n"
-                        + "Status: " + Booking.label(b.status))
-                .setCancelable(false)
-                .setPositiveButton("Lihat Riwayat", (d, w) -> {
-                    startActivity(new Intent(this, BookingHistoryActivity.class));
-                    finish();
-                })
-                .show();
+        DialogUtil.showConfirm(this, "Pesanan dibuat", "Pesanan " + Booking.code(b) + " berhasil dibuat.\n"
+                + "Total: " + DateUtil.rupiah(b.totalPrice) + "\n"
+                + "Status: " + Booking.label(b.status), "Lihat Riwayat", "Tutup", () -> {
+            startActivity(new Intent(this, BookingHistoryActivity.class));
+            finish();
+        });
     }
 }

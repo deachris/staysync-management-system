@@ -2,46 +2,55 @@
 <com.google.android.material.card.MaterialCardView
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    style="@style/Widget.Staysync.Card.Glass"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_margin="6dp"
-    app:cardCornerRadius="16dp"
-    app:cardElevation="3dp">
+    app:cardCornerRadius="20dp">
 
     <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content">
+        android:layout_height="140dp">
 
         <ImageView
             android:id="@+id/imgMedia"
             android:layout_width="match_parent"
-            android:layout_height="140dp"
-            android:background="@color/blue_soft"
+            android:layout_height="match_parent"
+            android:background="@color/bg_mid"
+            android:contentDescription="Dokumentasi Media"
             android:scaleType="centerCrop" />
 
-        <TextView
+        <!-- Circular Play Icon for Video -->
+        <FrameLayout
             android:id="@+id/tvPlay"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:layout_gravity="center"
-            android:background="@color/yellow"
-            android:paddingStart="14dp"
-            android:paddingTop="6dp"
-            android:paddingEnd="14dp"
-            android:paddingBottom="6dp"
-            android:text="▶ Video"
-            android:textColor="@color/navy"
-            android:textStyle="bold"
-            android:visibility="gone" />
+            android:background="@drawable/bg_button_primary"
+            android:elevation="4dp"
+            android:visibility="gone">
 
+            <ImageView
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_gravity="center"
+                android:src="@drawable/ic_play"
+                android:contentDescription="Putar Video"
+                app:tint="@color/white" />
+        </FrameLayout>
+
+        <!-- Date Pill -->
         <TextView
             android:id="@+id/tvMediaDate"
-            android:layout_width="match_parent"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_gravity="bottom"
-            android:background="#990B1F3A"
-            android:padding="6dp"
-            android:textColor="@color/white"
-            android:textSize="12sp" />
+            android:layout_gravity="bottom|start"
+            android:layout_margin="8dp"
+            android:background="@drawable/bg_card_glass"
+            android:paddingHorizontal="10dp"
+            android:paddingVertical="4dp"
+            android:textColor="#2B3A67"
+            android:textSize="11sp"
+            android:textStyle="bold" />
     </FrameLayout>
 </com.google.android.material.card.MaterialCardView>

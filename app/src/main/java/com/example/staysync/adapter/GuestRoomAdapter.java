@@ -24,15 +24,16 @@ import java.util.List;
 
 public class GuestRoomAdapter extends RecyclerView.Adapter<GuestRoomAdapter.VH> {
 
-    public interface OnBookClick {
+    public interface Listener {
         void onBook(RoomUnit room);
+        void onViewMedia(RoomUnit room);
     }
 
     private List<RoomUnit> items = new ArrayList<>();
     private final AppDatabase db;
-    private final OnBookClick listener;
+    private final Listener listener;
 
-    public GuestRoomAdapter(Context context, OnBookClick listener) {
+    public GuestRoomAdapter(Context context, Listener listener) {
         this.db = AppDatabase.getInstance(context);
         this.listener = listener;
     }
@@ -57,13 +58,40 @@ public class GuestRoomAdapter extends RecyclerView.Adapter<GuestRoomAdapter.VH> 
         h.tvInfo.setText(r.capacity + " orang  •  " + DateUtil.rupiah(r.price) + " / malam");
         h.tvStatus.setText(r.status);
 
-        // Thumbnail = foto kamar terbaru (kalau ada)
-        String photo = null;
-        for (RoomMedia m : db.roomMediaDao().getByRoom(r.id)) {
-            if ("PHOTO".equals(m.type)) { photo = m.path; break; }
+        List<RoomMedia> mediaList = db.roomMediaDao().getByRoom(r.id);
+        int photos = 0;
+        int videos = 0;
+        String firstPhoto = null;
+        String firstVideo = null;
+        for (RoomMedia m : mediaList) {
+            if ("PHOTO".equals(m.type)) {
+                photos++;
+                if (firstPhoto == null) firstPhoto = m.path;
+            } else if ("VIDEO".equals(m.type)) {
+                videos++;
+                if (firstVideo == null) firstVideo = m.path;
+            }
         }
-        if (photo != null) {
-            Glide.with(h.itemView.getContext()).load(new File(photo)).into(h.img);
+
+        if (mediaList.isEmpty()) {
+            h.tvMediaCount.setText("Belum ada dokumentasi");
+            h.btnViewMedia.setEnabled(false);
+            h.btnViewMedia.setAlpha(0.5f);
+        } else {
+            StringBuilder sb = new StringBuilder();
+            if (photos > 0) sb.append(photos).append(" foto");
+            if (videos > 0) {
+                if (sb.length() > 0) sb.append(", ");
+                sb.append(videos).append(" video");
+            }
+            h.tvMediaCount.setText(sb.toString());
+            h.btnViewMedia.setEnabled(true);
+            h.btnViewMedia.setAlpha(1.0f);
+        }
+
+        String thumb = firstPhoto != null ? firstPhoto : firstVideo;
+        if (thumb != null) {
+            Glide.with(h.itemView.getContext()).load(new File(thumb)).into(h.img);
         } else {
             Glide.with(h.itemView.getContext()).clear(h.img);
             h.img.setImageResource(R.drawable.ic_logo);
@@ -73,6 +101,7 @@ public class GuestRoomAdapter extends RecyclerView.Adapter<GuestRoomAdapter.VH> 
         h.btnBook.setEnabled(available);
         h.btnBook.setText(available ? "Pesan" : "Tutup");
         h.btnBook.setOnClickListener(v -> listener.onBook(r));
+        h.btnViewMedia.setOnClickListener(v -> listener.onViewMedia(r));
     }
 
     @Override
@@ -82,8 +111,8 @@ public class GuestRoomAdapter extends RecyclerView.Adapter<GuestRoomAdapter.VH> 
 
     static class VH extends RecyclerView.ViewHolder {
         ImageView img;
-        TextView tvName, tvInfo, tvStatus;
-        MaterialButton btnBook;
+        TextView tvName, tvInfo, tvStatus, tvMediaCount;
+        MaterialButton btnBook, btnViewMedia;
 
         VH(@NonNull View v) {
             super(v);
@@ -91,7 +120,9 @@ public class GuestRoomAdapter extends RecyclerView.Adapter<GuestRoomAdapter.VH> 
             tvName = v.findViewById(R.id.tvRoomName);
             tvInfo = v.findViewById(R.id.tvRoomInfo);
             tvStatus = v.findViewById(R.id.tvRoomStatus);
+            tvMediaCount = v.findViewById(R.id.tvMediaCount);
             btnBook = v.findViewById(R.id.btnBook);
+            btnViewMedia = v.findViewById(R.id.btnViewMedia);
         }
     }
 }

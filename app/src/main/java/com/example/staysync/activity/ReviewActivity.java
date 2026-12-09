@@ -10,7 +10,6 @@ import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
-import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.FileProvider;
 
@@ -21,6 +20,7 @@ import com.example.staysync.model.Booking;
 import com.example.staysync.model.Payment;
 import com.example.staysync.model.Property;
 import com.example.staysync.model.Review;
+import com.example.staysync.utils.DialogUtil;
 import com.example.staysync.utils.ImageUtil;
 import com.example.staysync.utils.SessionManager;
 
@@ -124,11 +124,6 @@ public class ReviewActivity extends AppCompatActivity {
         review.createdAt = System.currentTimeMillis();
         db.reviewDao().insert(review);
 
-        new AlertDialog.Builder(this)
-                .setTitle("Terima kasih!")
-                .setMessage("Review Anda tersimpan.")
-                .setCancelable(false)
-                .setPositiveButton("OK", (d, w) -> finish())
-                .show();
+        DialogUtil.showAlert(this, "Terima kasih!", "Review Anda tersimpan.", this::finish);
     }
 }

@@ -199,7 +199,18 @@ public class GuestHomeActivity extends AppCompatActivity {
 
         adapter.setData(result, favs, distances);
         boolean empty = result.isEmpty();
-        tvEmpty.setVisibility(empty ? View.VISIBLE : View.GONE);
+        if (empty) {
+            TextView tvTitle = findViewById(R.id.tvEmptyTitle);
+            if (allProperties.isEmpty()) {
+                if (tvTitle != null) tvTitle.setText("Belum ada penginapan");
+                tvEmpty.setText("Penginapan akan muncul di sini saat pemilik menambahkannya.");
+            } else {
+                if (tvTitle != null) tvTitle.setText("Tidak ditemukan");
+                tvEmpty.setText("Coba kata kunci atau filter lain.");
+            }
+        }
+        View layoutEmpty = findViewById(R.id.layoutEmpty);
+        if (layoutEmpty != null) layoutEmpty.setVisibility(empty ? View.VISIBLE : View.GONE);
         rv.setVisibility(empty ? View.GONE : View.VISIBLE);
     }
 

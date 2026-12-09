@@ -18,6 +18,9 @@ public interface RoomMediaDao {
     @Query("SELECT * FROM room_media WHERE roomId = :roomId ORDER BY createdAt DESC")
     List<RoomMedia> getByRoom(int roomId);
 
+    @Query("SELECT * FROM room_media WHERE id = :id")
+    RoomMedia getById(int id);
+
     @Query("DELETE FROM room_media WHERE roomId = :roomId")
     void deleteByRoom(int roomId);
 }

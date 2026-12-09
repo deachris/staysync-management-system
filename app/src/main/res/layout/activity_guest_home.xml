@@ -57,20 +57,27 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnLogout"
-                style="@style/Widget.Material3.Button.TextButton"
                 android:layout_width="wrap_content"
-                android:layout_height="40dp"
-                android:background="@drawable/bg_card_glass"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_vertical"
+                android:layout_marginEnd="4dp"
+                android:background="@drawable/bg_button_outline"
+                android:fontFamily="sans-serif-black"
+                android:foreground="?attr/selectableItemBackground"
+                android:gravity="center"
+                android:minHeight="44dp"
+                android:paddingStart="20dp"
+                android:paddingEnd="20dp"
+                android:paddingTop="10dp"
+                android:paddingBottom="10dp"
                 android:text="Keluar"
-                android:textColor="@color/text_primary"
-                android:textSize="13sp"
+                android:textColor="#2B3A67"
+                android:textSize="15sp"
                 android:textStyle="bold"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:paddingHorizontal="16dp" />
+                app:backgroundTint="@null" />
         </LinearLayout>
 
-        <!-- Solid White Search Card Wrapper -->
+        <!-- Search View inside Glass Card -->
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -212,34 +219,63 @@
         </HorizontalScrollView>
 
         <!-- Empty State -->
-        <LinearLayout
+        <FrameLayout
             android:id="@+id/layoutEmpty"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
             android:gravity="center"
-            android:orientation="vertical"
-            android:padding="32dp"
             android:visibility="gone">
 
-            <ImageView
-                android:layout_width="80dp"
-                android:layout_height="80dp"
-                android:src="@drawable/ic_logo"
-                android:contentDescription="Kosong"
-                app:tint="@color/text_secondary" />
-
-            <TextView
-                android:id="@+id/tvEmpty"
-                android:layout_width="wrap_content"
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_gravity="center"
                 android:gravity="center"
-                android:text="Tidak ada penginapan yang cocok."
-                android:textColor="@color/text_secondary"
-                android:textSize="16sp"
-                android:fontFamily="sans-serif-medium" />
-        </LinearLayout>
+                android:orientation="vertical"
+                android:padding="32dp">
+
+                <FrameLayout
+                    android:layout_width="88dp"
+                    android:layout_height="88dp">
+                    <ImageView
+                        android:layout_width="72dp"
+                        android:layout_height="72dp"
+                        android:layout_gravity="center"
+                        android:src="@drawable/ic_ornament_orbit"
+                        android:contentDescription="Ornamen Orbit" />
+                    <ImageView
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:layout_gravity="center"
+                        android:src="@drawable/ic_logo"
+                        android:contentDescription="Logo"
+                        app:tint="#6C8FE8" />
+                </FrameLayout>
+
+                <TextView
+                    android:id="@+id/tvEmptyTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:gravity="center"
+                    android:text="Tidak ada penginapan"
+                    android:textColor="#2B3A67"
+                    android:textSize="18sp"
+                    android:textStyle="bold"
+                    android:fontFamily="sans-serif-medium" />
+
+                <TextView
+                    android:id="@+id/tvEmpty"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:gravity="center"
+                    android:text="Tidak ada penginapan yang cocok."
+                    android:textColor="#6B7BA8"
+                    android:textSize="14sp" />
+            </LinearLayout>
+        </FrameLayout>
 
         <!-- Property Catalog RecyclerView -->
         <androidx.recyclerview.widget.RecyclerView
