@@ -25,6 +25,10 @@
             android:name="com.google.android.geo.API_KEY"
             android:value="${MAPS_API_KEY}" />
 
+        <meta-data
+            android:name="com.example.staysync.AI_API_KEY"
+            android:value="${AI_API_KEY}" />
+
         <activity
             android:name=".activity.LoginActivity"
             android:exported="true"
@@ -74,6 +78,15 @@
             android:name=".activity.LocationPickerActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustPan" />
+
+        <!-- Tahap C: pembayaran dan review -->
+        <activity
+            android:name=".activity.PaymentActivity"
+            android:exported="false" />
+        <activity
+            android:name=".activity.ReviewActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

@@ -10,6 +10,12 @@ val mapsApiKey: String = Properties().let { props ->
     props.getProperty("MAPS_API_KEY", "")
 }
 
+val aiApiKey: String = Properties().let { props ->
+    val f = rootProject.file("local.properties")
+    if (f.exists()) f.inputStream().use { props.load(it) }
+    props.getProperty("AI_API_KEY", "")
+}
+
 android {
     namespace = "com.example.staysync"
     compileSdk {
@@ -25,6 +31,7 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         manifestPlaceholders["MAPS_API_KEY"] = mapsApiKey
+        manifestPlaceholders["AI_API_KEY"] = aiApiKey
     }
 
     buildTypes {
@@ -59,4 +66,7 @@ dependencies {
     // GPS dan Maps (dipakai di tahap berikutnya)
     implementation("com.google.android.gms:play-services-location:21.3.0")
     implementation("com.google.android.gms:play-services-maps:18.2.0")
+
+    // Fitur AI (Tahap C): ringkasan review lewat HTTP
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
 }
