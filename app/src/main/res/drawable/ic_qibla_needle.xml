@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp"
+    android:height="200dp"
+    android:viewportWidth="200"
+    android:viewportHeight="200">
+
+    <!-- lingkaran luar kompas -->
+    <path
+        android:strokeColor="#2B3A67"
+        android:strokeWidth="4"
+        android:fillColor="#FFFFFF"
+        android:pathData="M100,100 m-92,0 a92,92 0 1,0 184,0 a92,92 0 1,0 -184,0" />
+
+    <!-- garis utara/selatan/timur/barat -->
+    <path
+        android:strokeColor="#B9C4E0"
+        android:strokeWidth="3"
+        android:pathData="M100,12 L100,28 M100,172 L100,188 M12,100 L28,100 M172,100 L188,100" />
+
+    <!-- jarum kiblat (merah) menghadap atas -->
+    <path
+        android:fillColor="#C62828"
+        android:pathData="M100,30 L112,100 L100,92 L88,100 Z" />
+
+    <!-- titik poros -->
+    <path
+        android:fillColor="#2B3A67"
+        android:pathData="M100,94 m-6,0 a6,6 0 1,0 12,0 a6,6 0 1,0 -12,0" />
+</vector>

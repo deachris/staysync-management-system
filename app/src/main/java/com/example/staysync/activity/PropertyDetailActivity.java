@@ -13,16 +13,23 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.bumptech.glide.Glide;
 import com.example.staysync.R;
 import com.example.staysync.adapter.GuestRoomAdapter;
+import com.example.staysync.adapter.ReviewAdapter;
+import com.example.staysync.utils.BuildConfigHolder;
 import com.example.staysync.database.AppDatabase;
 import com.example.staysync.model.Property;
+import com.example.staysync.model.Review;
 import com.example.staysync.model.RoomUnit;
 import com.example.staysync.model.Wishlist;
+import com.example.staysync.utils.AiSummaryService;
+import com.example.staysync.utils.CompassSensorManager;
 import com.example.staysync.utils.DateUtil;
 import com.example.staysync.utils.LocationHelper;
+import com.example.staysync.utils.QiblaCalculator;
 import com.example.staysync.utils.SessionManager;
 
 import java.io.File;
 import java.util.List;
+import java.util.Locale;
 
 public class PropertyDetailActivity extends AppCompatActivity {
 
@@ -30,6 +37,18 @@ public class PropertyDetailActivity extends AppCompatActivity {
     private SessionManager session;
     private Property property;
     private ImageView btnFavorite;
+
+    // Kompas kiblat
+    private View compassCard;
+    private ImageView imgNeedle;
+    private TextView tvQiblaDirection, tvQiblaInfo;
+    private CompassSensorManager compass;
+
+    // Review & AI
+    private ReviewAdapter reviewAdapter;
+    private TextView tvAvgRating, tvAiSummary;
+    private View btnAskAi;
+    private AiSummaryService aiService;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -98,6 +117,94 @@ public class PropertyDetailActivity extends AppCompatActivity {
         List<RoomUnit> rooms = db.roomUnitDao().getByProperty(property.id);
         adapter.setItems(rooms);
         findViewById(R.id.tvEmptyRoom).setVisibility(rooms.isEmpty() ? View.VISIBLE : View.GONE);
+
+        setupCompass();
+        setupReviews();
+    }
+
+    // ---------- Kompas kiblat ----------
+
+    private void setupCompass() {
+        compassCard = findViewById(R.id.cardCompass);
+        imgNeedle = findViewById(R.id.imgNeedle);
+        tvQiblaDirection = findViewById(R.id.tvQiblaDirection);
+        tvQiblaInfo = findViewById(R.id.tvQiblaInfo);
+
+        if (property.latitude == 0 && property.longitude == 0) {
+            tvQiblaInfo.setText("Lokasi penginapan belum diatur, arah kiblat tidak bisa dihitung.");
+            imgNeedle.setVisibility(View.GONE);
+            return;
+        }
+
+        double qibla = QiblaCalculator.calculateQiblaBearing(property.latitude, property.longitude);
+        tvQiblaDirection.setText(String.format(Locale.US,
+                "Arah kiblat dari sini: %.0f° (%s)",
+                qibla, QiblaCalculator.cardinalDirection(qibla)));
+
+        compass = new CompassSensorManager(this, (trueAzimuth, accuracy) -> {
+            // Sudut jarum = arah kiblat - arah hadap perangkat
+            float needle = (float) ((qibla - trueAzimuth + 360) % 360);
+            imgNeedle.setRotation(-needle);
+        });
+        compass.updateDeclination(property.latitude, property.longitude);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (compass != null && property != null
+                && !(property.latitude == 0 && property.longitude == 0)) {
+            compass.start();
+        }
+        loadReviews();
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        if (compass != null) compass.stop();
+    }
+
+    // ---------- Review & AI ----------
+
+    private void setupReviews() {
+        tvAvgRating = findViewById(R.id.tvAvgRating);
+        tvAiSummary = findViewById(R.id.tvAiSummary);
+        btnAskAi = findViewById(R.id.btnAskAi);
+
+        RecyclerView rvReviews = findViewById(R.id.rvReviews);
+        reviewAdapter = new ReviewAdapter(this);
+        rvReviews.setLayoutManager(new LinearLayoutManager(this));
+        rvReviews.setAdapter(reviewAdapter);
+        rvReviews.setNestedScrollingEnabled(false);
+
+        aiService = new AiSummaryService(BuildConfigHolder.aiApiKey(this));
+
+        btnAskAi.setOnClickListener(v -> {
+            tvAiSummary.setText("AI sedang merangkum review...");
+            tvAiSummary.setVisibility(View.VISIBLE);
+            List<Review> reviews = db.reviewDao().getByProperty(property.id);
+            aiService.summarizeReviews(reviews, property.name, (summary, fromAi) -> {
+                tvAiSummary.setText((fromAi ? "🤖 AI: " : "Ringkasan: ") + summary);
+                tvAiSummary.setVisibility(View.VISIBLE);
+            });
+        });
+    }
+
+    private void loadReviews() {
+        List<Review> reviews = db.reviewDao().getByProperty(property.id);
+        reviewAdapter.setItems(reviews);
+        findViewById(R.id.tvEmptyReview).setVisibility(
+                reviews.isEmpty() ? View.VISIBLE : View.GONE);
+
+        Double avg = db.reviewDao().avgRating(property.id);
+        if (avg != null && reviews.size() > 0) {
+            tvAvgRating.setText(String.format(Locale.US, "%.1f ★  (%d review)",
+                    avg, reviews.size()));
+            tvAvgRating.setVisibility(View.VISIBLE);
+        } else {
+            tvAvgRating.setVisibility(View.GONE);
+        }
     }
 
     private void updateFavoriteIcon() {
