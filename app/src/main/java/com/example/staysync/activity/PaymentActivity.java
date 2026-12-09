@@ -107,6 +107,15 @@ public class PaymentActivity extends AppCompatActivity
         tvBank.setText(BANK_NAME);
         tvAccount.setText("No. Rek. " + ACCOUNT_NUMBER + " a.n. " + ACCOUNT_HOLDER);
 
+        // Ketuk nomor rekening / petunjuk untuk toggle privasi secara manual
+        View.OnClickListener togglePrivacy = v -> {
+            accountMasked = !accountMasked;
+            renderAccountPrivacy();
+        };
+        tvAccount.setOnClickListener(togglePrivacy);
+        View hintView = findViewById(R.id.tvPrivacyHint);
+        if (hintView != null) hintView.setOnClickListener(togglePrivacy);
+
         // Sensor proximity: mode privasi rekening
         sensorManager = (SensorManager) getSystemService(SENSOR_SERVICE);
         if (sensorManager != null) {
@@ -315,8 +324,9 @@ public class PaymentActivity extends AppCompatActivity
         if (event == null || event.sensor.getType() != Sensor.TYPE_PROXIMITY) return;
 
         // Nilai lebih kecil dari maxRange mengindikasikan objek menutup sensor (mis. telinga/tangan/kamera)
+        float val = event.values[0];
         float maxRange = proximitySensor != null ? proximitySensor.getMaximumRange() : 5f;
-        boolean near = (maxRange > 0) ? (event.values[0] < maxRange) : (event.values[0] < 5f);
+        boolean near = (maxRange > 0 ? val < maxRange : val < 5f);
         if (near != accountMasked) {
             accountMasked = near;
             renderAccountPrivacy();

@@ -57,9 +57,6 @@
             android:name=".activity.RoomMediaActivity"
             android:exported="false" />
         <activity
-            android:name=".activity.OwnerBookingsActivity"
-            android:exported="false" />
-        <activity
             android:name=".activity.MediaViewerActivity"
             android:exported="false"
             android:configChanges="orientation|screenSize|keyboardHidden" />

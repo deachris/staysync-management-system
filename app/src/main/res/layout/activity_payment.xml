@@ -135,7 +135,18 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:textColor="@color/gray_text" />
+                        android:textColor="@color/navy"
+                        android:textStyle="bold"
+                        android:textSize="15sp" />
+
+                    <TextView
+                        android:id="@+id/tvPrivacyHint"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="💡 Tutup sensor atas HP atau ketuk nomor rekening untuk mode privasi"
+                        android:textColor="@color/gray_text"
+                        android:textSize="11sp" />
 
                     <TextView
                         android:layout_width="wrap_content"

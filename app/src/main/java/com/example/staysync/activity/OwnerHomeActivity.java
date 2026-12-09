@@ -12,7 +12,6 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.staysync.R;
 import com.example.staysync.adapter.PropertyAdapter;
 import com.example.staysync.database.AppDatabase;
-import com.example.staysync.model.Booking;
 import com.example.staysync.model.Property;
 import com.example.staysync.utils.SessionManager;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
@@ -51,9 +50,6 @@ public class OwnerHomeActivity extends AppCompatActivity {
         fab.setOnClickListener(v ->
                 startActivity(new Intent(this, AddEditPropertyActivity.class)));
 
-        View btnOwnerBookings = findViewById(R.id.btnOwnerBookings);
-        btnOwnerBookings.setOnClickListener(v -> startActivity(new Intent(this, OwnerBookingsActivity.class)));
-
         btnLogout.setOnClickListener(v -> {
             session.logout();
             Intent i = new Intent(this, LoginActivity.class);
@@ -75,16 +71,5 @@ public class OwnerHomeActivity extends AppCompatActivity {
         boolean empty = list.isEmpty();
         tvEmpty.setVisibility(empty ? View.VISIBLE : View.GONE);
         rv.setVisibility(empty ? View.GONE : View.VISIBLE);
-
-        int pendingCount = db.bookingDao().countByOwnerAndStatus(session.getUserId(), Booking.STATUS_MENUNGGU_KONFIRMASI);
-        TextView tvBadge = findViewById(R.id.tvBadgeBookings);
-        if (tvBadge != null) {
-            if (pendingCount > 0) {
-                tvBadge.setText(String.valueOf(pendingCount));
-                tvBadge.setVisibility(View.VISIBLE);
-            } else {
-                tvBadge.setVisibility(View.GONE);
-            }
-        }
     }
 }

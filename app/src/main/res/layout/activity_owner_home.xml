@@ -76,50 +76,6 @@
                 app:backgroundTint="@null" />
         </LinearLayout>
 
-        <!-- Pesanan Masuk Button with Badge -->
-        <FrameLayout
-            android:id="@+id/btnOwnerBookings"
-            android:layout_width="match_parent"
-            android:layout_height="52dp"
-            android:layout_marginStart="20dp"
-            android:layout_marginEnd="20dp"
-            android:layout_marginBottom="12dp"
-            android:background="@drawable/bg_button_outline_blue"
-            android:clickable="true"
-            android:focusable="true"
-            android:foreground="?attr/selectableItemBackground"
-            android:paddingHorizontal="16dp">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="Pesanan Masuk"
-                    android:textColor="#6C8FE8"
-                    android:textSize="15sp"
-                    android:textStyle="bold"
-                    android:fontFamily="sans-serif-medium" />
-
-                <TextView
-                    android:id="@+id/tvBadgeBookings"
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:background="@drawable/bg_button_primary"
-                    android:gravity="center"
-                    android:text="0"
-                    android:textColor="@color/white"
-                    android:textSize="12sp"
-                    android:textStyle="bold"
-                    android:visibility="gone" />
-            </LinearLayout>
-        </FrameLayout>
-
         <!-- Empty State Container -->
         <FrameLayout
             android:id="@+id/layoutEmpty"
@@ -185,10 +141,7 @@
             android:layout_height="0dp"
             android:layout_weight="1"
             android:clipToPadding="false"
-            android:paddingStart="20dp"
-            android:paddingEnd="20dp"
-            android:paddingTop="8dp"
-            android:paddingBottom="100dp"
+            android:padding="20dp"
             android:layoutAnimation="@anim/layout_animation_fall_down" />
     </LinearLayout>
 

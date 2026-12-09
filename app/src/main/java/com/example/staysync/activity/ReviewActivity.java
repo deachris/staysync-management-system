@@ -110,6 +110,9 @@ public class ReviewActivity extends AppCompatActivity
         }
         if (lightSensor == null) {
             tvLightHint.setVisibility(View.GONE);
+        } else {
+            tvLightHint.setVisibility(View.VISIBLE);
+            tvLightHint.setText("💡 Membaca sensor cahaya sekitar...");
         }
 
         cameraLauncher = registerForActivityResult(
@@ -153,11 +156,12 @@ public class ReviewActivity extends AppCompatActivity
     /** Tampilkan kondisi cahaya sebagai petunjuk kecil di bawah tombol foto. */
     private void renderLightHint() {
         if (tvLightHint == null || lightSensor == null) return;
+        tvLightHint.setVisibility(View.VISIBLE);
         if (lastLux < 0) {
-            tvLightHint.setVisibility(View.GONE);
+            tvLightHint.setText("💡 Membaca sensor cahaya sekitar...");
+            tvLightHint.setTextColor(0xFF6D4C00);
             return;
         }
-        tvLightHint.setVisibility(View.VISIBLE);
         int luxInt = Math.round(lastLux);
         if (lastLux < DARK_LUX) {
             tvLightHint.setText(String.format(Locale.US, "💡 Cahaya redup (%d lux) — foto berisiko gelap", luxInt));
@@ -178,6 +182,7 @@ public class ReviewActivity extends AppCompatActivity
             sensorManager.registerListener(this, lightSensor,
                     SensorManager.SENSOR_DELAY_NORMAL);
         }
+        renderLightHint();
     }
 
     @Override

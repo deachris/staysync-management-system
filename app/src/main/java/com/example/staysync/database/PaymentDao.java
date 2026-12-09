@@ -25,6 +25,6 @@ public interface PaymentDao {
     List<Payment> getPendingConfirmation();
 
     // Pembayaran MENUNGGU yang sudah melewati batas waktu (untuk pembatalan otomatis)
-    @Query("SELECT * FROM payments WHERE (status = 'MENUNGGU' OR status = 'DITOLAK') AND createdAt < :deadlineBefore")
+    @Query("SELECT * FROM payments WHERE status = 'MENUNGGU' AND createdAt < :deadlineBefore")
     List<Payment> getExpired(long deadlineBefore);
 }

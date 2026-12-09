@@ -95,28 +95,13 @@ public class BookingAdapter extends RecyclerView.Adapter<BookingAdapter.VH> {
         String bgColor;
         String textColor;
 
-        if (status != null) {
-            switch (status) {
-                case Booking.STATUS_DIKONFIRMASI:
-                    bgColor = "#D7F3EA";
-                    textColor = "#1B6B4F";
-                    break;
-                case Booking.STATUS_SELESAI:
-                    bgColor = "#DCE8FF";
-                    textColor = "#2B3A67";
-                    break;
-                case Booking.STATUS_DIBATALKAN:
-                    bgColor = "#FDE2E4";
-                    textColor = "#A12B35";
-                    break;
-                case Booking.STATUS_MENUNGGU_PEMBAYARAN:
-                case Booking.STATUS_MENUNGGU_KONFIRMASI:
-                default:
-                    bgColor = "#FFF1CC";
-                    textColor = "#8A6100";
-                    break;
-            }
-        } else {
+        if (Booking.STATUS_DIKONFIRMASI.equals(status) || Booking.STATUS_SELESAI.equals(status)) {
+            bgColor = "#D7F3EA";
+            textColor = "#1B6B4F";
+        } else if (Booking.STATUS_DIBATALKAN.equals(status)) {
+            bgColor = "#FDE2E4";
+            textColor = "#A12B35";
+        } else { // MENUNGGU_PEMBAYARAN, MENUNGGU_KONFIRMASI
             bgColor = "#FFF1CC";
             textColor = "#8A6100";
         }
