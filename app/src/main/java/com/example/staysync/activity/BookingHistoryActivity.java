@@ -21,6 +21,7 @@ import com.example.staysync.model.RoomUnit;
 import com.example.staysync.utils.DateUtil;
 import com.example.staysync.utils.DialogUtil;
 import com.example.staysync.utils.SessionManager;
+import com.example.staysync.utils.ShakeDetector;
 
 import java.util.List;
 
@@ -31,6 +32,7 @@ public class BookingHistoryActivity extends AppCompatActivity {
     private BookingAdapter adapter;
     private TextView tvEmpty;
     private RecyclerView rv;
+    private ShakeDetector shakeDetector;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -70,13 +72,26 @@ public class BookingHistoryActivity extends AppCompatActivity {
         });
         rv.setLayoutManager(new LinearLayoutManager(this));
         rv.setAdapter(adapter);
+
+        // Sensor accelerometer: guncang ponsel untuk memuat ulang daftar pesanan
+        shakeDetector = new ShakeDetector(this, () -> runOnUiThread(() -> {
+            Toast.makeText(this, "Daftar pesanan dimuat ulang", Toast.LENGTH_SHORT).show();
+            loadData();
+        }));
     }
 
     @Override
     protected void onResume() {
         super.onResume();
+        shakeDetector.start();
         autoCancelExpiredBookings();
         loadData();
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        shakeDetector.stop();
     }
 
     /** Batalkan otomatis pesanan MENUNGGU_PEMBAYARAN yang sudah lewat 24 jam. */
