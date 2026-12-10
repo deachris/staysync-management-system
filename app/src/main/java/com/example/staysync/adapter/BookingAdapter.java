@@ -20,6 +20,7 @@ import com.example.staysync.model.Property;
 import com.example.staysync.model.RoomUnit;
 import com.example.staysync.utils.DateUtil;
 import com.google.android.material.button.MaterialButton;
+import com.example.staysync.model.Payment;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -95,11 +96,23 @@ public class BookingAdapter extends RecyclerView.Adapter<BookingAdapter.VH> {
         h.btnReview.setVisibility(canReview ? View.VISIBLE : View.GONE);
         h.btnReview.setOnClickListener(v -> listener.onReview(b));
 
-        boolean canShowQr = Booking.STATUS_DIKONFIRMASI.equals(b.status);
+        Payment payment = db.paymentDao().getByBooking(b.id);
 
-        h.btnQr.setVisibility(canShowQr ? View.VISIBLE : View.GONE);
-        h.btnQr.setOnClickListener(v -> listener.onShowQr(b));
+        boolean isPaid = payment != null
+                && Payment.STATUS_DITERIMA.equals(payment.status);
 
+        boolean canShowQr = isPaid
+                && Booking.STATUS_DIKONFIRMASI.equals(b.status);
+
+        h.btnQr.setVisibility(
+                canShowQr ? View.VISIBLE : View.GONE
+        );
+
+        h.btnQr.setOnClickListener(v -> {
+            if (canShowQr) {
+                listener.onShowQr(b);
+            }
+        });
         h.btnShare.setText("Bagikan Invoice");
         h.btnShare.setOnClickListener(v -> listener.onShare(b));
     }

@@ -2,9 +2,11 @@
 package com.example.staysync.activity;
 
 import android.app.Dialog;
+import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
@@ -15,7 +17,8 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
-import android.content.SharedPreferences;
+import android.widget.ScrollView;
+import android.view.WindowManager;
 
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -29,13 +32,13 @@ import com.example.staysync.model.Payment;
 import com.example.staysync.model.Property;
 import com.example.staysync.model.RoomUnit;
 import com.example.staysync.model.User;
+import com.example.staysync.utils.DateUtil;
 import com.example.staysync.utils.DialogUtil;
 import com.example.staysync.utils.SessionManager;
 import com.google.android.material.chip.ChipGroup;
 import com.google.mlkit.vision.barcode.common.Barcode;
 import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions;
 import com.google.mlkit.vision.codescanner.GmsBarcodeScanning;
-
 
 import java.io.File;
 import java.util.ArrayList;
@@ -50,6 +53,7 @@ public class OwnerBookingsActivity extends BaseActivity {
     private OwnerBookingAdapter adapter;
     private RecyclerView rv;
     private View layoutEmpty;
+
     private String currentFilter =
             Booking.STATUS_MENUNGGU_KONFIRMASI;
 
@@ -76,18 +80,28 @@ public class OwnerBookingsActivity extends BaseActivity {
 
         adapter = new OwnerBookingAdapter(this,
                 new OwnerBookingAdapter.Listener() {
+
                     @Override
                     public void onConfirm(Booking booking, Payment payment) {
+
+                        if (payment == null) {
+                            DialogUtil.showAlert(
+                                    OwnerBookingsActivity.this,
+                                    "Pembayaran Tidak Ditemukan",
+                                    "Pesanan belum memiliki data pembayaran.",
+                                    null
+                            );
+                            return;
+                        }
+
                         DialogUtil.showConfirm(
                                 OwnerBookingsActivity.this,
                                 "Konfirmasi Pesanan",
                                 "Terima pesanan " + Booking.code(booking) + "?",
                                 "Konfirmasi",
                                 () -> {
-                                    if (payment != null) {
-                                        payment.status = Payment.STATUS_DITERIMA;
-                                        db.paymentDao().update(payment);
-                                    }
+                                    payment.status = Payment.STATUS_DITERIMA;
+                                    db.paymentDao().update(payment);
 
                                     booking.status =
                                             Booking.STATUS_DIKONFIRMASI;
@@ -96,14 +110,17 @@ public class OwnerBookingsActivity extends BaseActivity {
                                     Toast.makeText(
                                             OwnerBookingsActivity.this,
                                             "Pesanan dikonfirmasi",
-                                            Toast.LENGTH_SHORT).show();
+                                            Toast.LENGTH_SHORT
+                                    ).show();
 
                                     loadBookings();
-                                });
+                                }
+                        );
                     }
 
                     @Override
                     public void onReject(Booking booking, Payment payment) {
+
                         DialogUtil.showConfirm(
                                 OwnerBookingsActivity.this,
                                 "Tolak Pesanan",
@@ -123,14 +140,17 @@ public class OwnerBookingsActivity extends BaseActivity {
                                     Toast.makeText(
                                             OwnerBookingsActivity.this,
                                             "Pesanan ditolak",
-                                            Toast.LENGTH_SHORT).show();
+                                            Toast.LENGTH_SHORT
+                                    ).show();
 
                                     loadBookings();
-                                });
+                                }
+                        );
                     }
 
                     @Override
                     public void onMarkFinished(Booking booking) {
+
                         DialogUtil.showConfirm(
                                 OwnerBookingsActivity.this,
                                 "Selesaikan Pesanan",
@@ -141,7 +161,8 @@ public class OwnerBookingsActivity extends BaseActivity {
                                     booking.status = Booking.STATUS_SELESAI;
                                     db.bookingDao().update(booking);
                                     loadBookings();
-                                });
+                                }
+                        );
                     }
 
                     @Override
@@ -154,14 +175,14 @@ public class OwnerBookingsActivity extends BaseActivity {
         rv.setAdapter(adapter);
 
         ChipGroup chipGroup = findViewById(R.id.chipGroupFilter);
+
         chipGroup.setOnCheckedStateChangeListener((group, ids) -> {
             if (ids.isEmpty()) return;
 
             int id = ids.get(0);
 
             if (id == R.id.chipPending) {
-                currentFilter =
-                        Booking.STATUS_MENUNGGU_KONFIRMASI;
+                currentFilter = Booking.STATUS_MENUNGGU_KONFIRMASI;
             } else if (id == R.id.chipConfirmed) {
                 currentFilter = Booking.STATUS_DIKONFIRMASI;
             } else if (id == R.id.chipFinished) {
@@ -189,6 +210,7 @@ public class OwnerBookingsActivity extends BaseActivity {
         for (Booking b : all) {
             if (Booking.STATUS_DIKONFIRMASI.equals(b.status)
                     && now > b.checkOut) {
+
                 b.status = Booking.STATUS_SELESAI;
                 db.bookingDao().update(b);
             }
@@ -210,11 +232,16 @@ public class OwnerBookingsActivity extends BaseActivity {
         adapter.setItems(filtered);
 
         boolean empty = filtered.isEmpty();
-        layoutEmpty.setVisibility(empty ? View.VISIBLE : View.GONE);
-        rv.setVisibility(empty ? View.GONE : View.VISIBLE);
+
+        layoutEmpty.setVisibility(
+                empty ? View.VISIBLE : View.GONE);
+
+        rv.setVisibility(
+                empty ? View.GONE : View.VISIBLE);
     }
 
     private void startQrScanner() {
+
         GmsBarcodeScannerOptions options =
                 new GmsBarcodeScannerOptions.Builder()
                         .setBarcodeFormats(Barcode.FORMAT_QR_CODE)
@@ -228,16 +255,21 @@ public class OwnerBookingsActivity extends BaseActivity {
                     handleScannedQr(value);
                 })
                 .addOnCanceledListener(() ->
-                        Toast.makeText(this,
+                        Toast.makeText(
+                                this,
                                 "Pemindaian dibatalkan",
-                                Toast.LENGTH_SHORT).show())
+                                Toast.LENGTH_SHORT
+                        ).show())
                 .addOnFailureListener(e ->
-                        Toast.makeText(this,
+                        Toast.makeText(
+                                this,
                                 "Gagal memindai QR: " + e.getMessage(),
-                                Toast.LENGTH_LONG).show());
+                                Toast.LENGTH_LONG
+                        ).show());
     }
 
     private void handleScannedQr(String raw) {
+
         if (raw == null) {
             showScanError("QR tidak berisi data.");
             return;
@@ -277,11 +309,22 @@ public class OwnerBookingsActivity extends BaseActivity {
             return;
         }
 
+        // Validasi pembayaran
+        Payment payment = db.paymentDao().getByBooking(booking.id);
+
+        if (payment == null
+                || !Payment.STATUS_DITERIMA.equals(payment.status)) {
+            showScanError("Pembayaran belum diterima. Check-in ditolak.");
+            return;
+        }
+
+        // Validasi status booking
         if (!Booking.STATUS_DIKONFIRMASI.equals(booking.status)) {
             showScanError("Pesanan belum dikonfirmasi atau sudah selesai.");
             return;
         }
 
+        // Cek apakah sudah check-in
         if (isAlreadyCheckedIn(booking.id)) {
             showScanError("Pesanan ini sudah check-in sebelumnya.");
             return;
@@ -291,13 +334,16 @@ public class OwnerBookingsActivity extends BaseActivity {
     }
 
     private boolean isAlreadyCheckedIn(int bookingId) {
+
         Set<String> ids = checkInPrefs.getStringSet(
                 "checked_in_ids", new HashSet<>());
 
-        return ids != null && ids.contains(String.valueOf(bookingId));
+        return ids != null
+                && ids.contains(String.valueOf(bookingId));
     }
 
     private void saveCheckIn(int bookingId) {
+
         Set<String> oldIds = checkInPrefs.getStringSet(
                 "checked_in_ids", new HashSet<>());
 
@@ -312,53 +358,131 @@ public class OwnerBookingsActivity extends BaseActivity {
                 .apply();
     }
 
+
     private void showCheckInDialog(
             Booking booking, Property property) {
 
         User guest = db.userDao().getById(booking.guestId);
         RoomUnit room = db.roomUnitDao().getById(booking.roomId);
 
+        int navy = Color.rgb(43, 58, 103);
+        int blue = Color.rgb(108, 143, 232);
+        int gray = Color.rgb(115, 126, 150);
+
         Dialog dialog = new Dialog(this);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
 
+        // Container utama
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(24, 24, 24, 24);
-        root.setBackgroundColor(Color.WHITE);
+        root.setPadding(dp(24), dp(24), dp(24), dp(20));
 
+        GradientDrawable background = new GradientDrawable();
+        background.setColor(Color.WHITE);
+        background.setCornerRadius(dp(24));
+        root.setBackground(background);
+
+        // Scroll agar tetap aman di layar kecil
+        ScrollView scrollView = new ScrollView(this);
+        scrollView.setFillViewport(false);
+
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+
+        // Header
         TextView title = new TextView(this);
         title.setText("Verifikasi Check-in");
-        title.setTextSize(20);
-        title.setTextColor(Color.rgb(43, 58, 103));
+        title.setTextSize(21);
+        title.setTextColor(navy);
         title.setTypeface(null, Typeface.BOLD);
 
-        TextView code = makeDetail(
-                "Kode pesanan", Booking.code(booking));
-        TextView guestName = makeDetail(
-                "Nama tamu", guest != null ? guest.name : "-");
-        TextView propertyName = makeDetail(
-                "Penginapan", property.name);
-        TextView roomName = makeDetail(
-                "Kamar", room != null ? room.name : "-");
-        TextView date = makeDetail(
-                "Tanggal",
+        TextView subtitle = new TextView(this);
+        subtitle.setText("Periksa informasi tamu sebelum mengonfirmasi kehadiran.");
+        subtitle.setTextSize(13);
+        subtitle.setTextColor(gray);
+        subtitle.setPadding(0, dp(6), 0, dp(20));
+
+        content.addView(title);
+        content.addView(subtitle);
+
+        // Informasi booking
+        LinearLayout infoCard = new LinearLayout(this);
+        infoCard.setOrientation(LinearLayout.VERTICAL);
+        infoCard.setPadding(dp(16), dp(8), dp(16), dp(8));
+
+        GradientDrawable infoBackground = new GradientDrawable();
+        infoBackground.setColor(Color.rgb(246, 248, 253));
+        infoBackground.setCornerRadius(dp(16));
+        infoCard.setBackground(infoBackground);
+
+        infoCard.addView(makeDetail("Kode pesanan",
+                Booking.code(booking)));
+
+        infoCard.addView(makeDetail("Nama tamu",
+                guest != null ? guest.name : "-"));
+
+        infoCard.addView(makeDetail("Penginapan",
+                property.name));
+
+        infoCard.addView(makeDetail("Kamar",
+                room != null ? room.name : "-"));
+
+        infoCard.addView(makeDetail("Tanggal menginap",
                 com.example.staysync.utils.DateUtil.format(booking.checkIn)
                         + " - "
                         + com.example.staysync.utils.DateUtil.format(
-                        booking.checkOut));
+                        booking.checkOut)));
+
+        content.addView(infoCard);
+
+        scrollView.addView(content);
+        root.addView(scrollView);
+
+        // Jarak sebelum tombol
+        View spacer = new View(this);
+        root.addView(spacer, new LinearLayout.LayoutParams(
+                1, dp(20)));
+
+        // Tombol aksi
+        LinearLayout actions = new LinearLayout(this);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+        actions.setGravity(Gravity.END);
 
         Button cancel = new Button(this);
         cancel.setText("Batal");
-        cancel.setOnClickListener(v -> dialog.dismiss());
+        cancel.setTextSize(13);
+        cancel.setTextColor(navy);
+        cancel.setAllCaps(false);
+        cancel.setTypeface(null, Typeface.BOLD);
+        cancel.setPadding(dp(18), 0, dp(18), 0);
+
+        GradientDrawable cancelBackground = new GradientDrawable();
+        cancelBackground.setColor(Color.rgb(240, 243, 250));
+        cancelBackground.setCornerRadius(dp(12));
+        cancel.setBackground(cancelBackground);
 
         Button confirm = new Button(this);
         confirm.setText("Tandai Hadir");
+        confirm.setTextSize(13);
         confirm.setTextColor(Color.WHITE);
-        confirm.setBackgroundTintList(
-                android.content.res.ColorStateList.valueOf(
-                        Color.rgb(108, 143, 232)));
+        confirm.setAllCaps(false);
+        confirm.setTypeface(null, Typeface.BOLD);
+        confirm.setPadding(dp(18), 0, dp(18), 0);
+
+        GradientDrawable confirmBackground = new GradientDrawable(
+                GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[]{
+                        Color.rgb(75, 119, 220),
+                        Color.rgb(108, 143, 232)
+                }
+        );
+        confirmBackground.setCornerRadius(dp(12));
+        confirm.setBackground(confirmBackground);
+
+        cancel.setOnClickListener(v -> dialog.dismiss());
 
         confirm.setOnClickListener(v -> {
+
             if (isAlreadyCheckedIn(booking.id)) {
                 dialog.dismiss();
                 showScanError("Pesanan ini sudah check-in sebelumnya.");
@@ -368,58 +492,126 @@ public class OwnerBookingsActivity extends BaseActivity {
             saveCheckIn(booking.id);
             dialog.dismiss();
 
-            Toast.makeText(this,
+            Toast.makeText(
+                    this,
                     "Check-in " + Booking.code(booking)
                             + " berhasil dicatat.",
-                    Toast.LENGTH_LONG).show();
+                    Toast.LENGTH_LONG
+            ).show();
 
             loadBookings();
         });
 
-        root.addView(title);
-        root.addView(code);
-        root.addView(guestName);
-        root.addView(propertyName);
-        root.addView(roomName);
-        root.addView(date);
+        LinearLayout.LayoutParams cancelParams =
+                new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        dp(48));
 
-        LinearLayout actions = new LinearLayout(this);
-        actions.setGravity(Gravity.END);
-        actions.setOrientation(LinearLayout.HORIZONTAL);
-        actions.addView(cancel);
-        actions.addView(confirm);
+        cancelParams.setMarginEnd(dp(10));
+
+        LinearLayout.LayoutParams confirmParams =
+                new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        dp(48));
+
+        actions.addView(cancel, cancelParams);
+        actions.addView(confirm, confirmParams);
+
         root.addView(actions);
 
         dialog.setContentView(root);
+        dialog.setCancelable(false);
+
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawable(
+                    new ColorDrawable(Color.TRANSPARENT));
+        }
+
         dialog.show();
 
         if (dialog.getWindow() != null) {
+
             int width = (int) (getResources()
                     .getDisplayMetrics().widthPixels * 0.90);
 
             dialog.getWindow().setBackgroundDrawable(
                     new ColorDrawable(Color.TRANSPARENT));
+
             dialog.getWindow().setLayout(
-                    width, ViewGroup.LayoutParams.WRAP_CONTENT);
+                    width,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+            );
+
+            android.view.WindowManager.LayoutParams params =
+                    dialog.getWindow().getAttributes();
+
+            params.dimAmount = 0.65f;
+            params.gravity = Gravity.CENTER;
+
+            dialog.getWindow().setAttributes(params);
+            dialog.getWindow().addFlags(
+                    WindowManager.LayoutParams.FLAG_DIM_BEHIND);
         }
     }
 
+    private TextView createDetailView(
+            TextView labelView, TextView valueView) {
+
+        TextView result = new TextView(this);
+        result.setText(labelView.getText() + "\n" + valueView.getText());
+        result.setTextSize(14);
+        result.setTextColor(Color.rgb(43, 58, 103));
+        result.setPadding(0, dp(9), 0, dp(9));
+        return result;
+    }
+
     private TextView makeDetail(String label, String value) {
-        TextView text = new TextView(this);
-        text.setText(label + "\n" + value);
-        text.setTextSize(14);
-        text.setTextColor(Color.rgb(43, 58, 103));
-        text.setPadding(0, 12, 0, 4);
-        return text;
+
+        LinearLayout container = new LinearLayout(this);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(0, dp(9), 0, dp(9));
+
+        TextView labelView = new TextView(this);
+        labelView.setText(label);
+        labelView.setTextSize(12);
+        labelView.setTextColor(Color.rgb(125, 137, 160));
+
+        TextView valueView = new TextView(this);
+        valueView.setText(value);
+        valueView.setTextSize(15);
+        valueView.setTextColor(Color.rgb(43, 58, 103));
+        valueView.setTypeface(null, Typeface.BOLD);
+        valueView.setPadding(0, dp(3), 0, 0);
+
+        container.addView(labelView);
+        container.addView(valueView);
+
+        // Menggunakan TextView sebagai return type
+        TextView result = new TextView(this);
+        result.setVisibility(View.GONE);
+
+        container.setTag(result);
+
+        return createDetailView(labelView, valueView);
     }
 
     private void showScanError(String message) {
+
         DialogUtil.showAlert(
-                this, "Check-in tidak dapat diproses",
-                message, null);
+                this,
+                "Check-in tidak dapat diproses",
+                message,
+                null
+        );
+    }
+
+    private int dp(float value) {
+        return (int) (value * getResources()
+                .getDisplayMetrics().density + 0.5f);
     }
 
     private void showProofDialog(String path) {
+
         Dialog dialog = new Dialog(this);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
 
@@ -430,9 +622,12 @@ public class OwnerBookingsActivity extends BaseActivity {
                 .getDisplayMetrics().widthPixels * 0.85);
 
         dialog.setContentView(
-                img, new ViewGroup.LayoutParams(size, size));
+                img,
+                new ViewGroup.LayoutParams(size, size));
 
-        Glide.with(this).load(new File(path)).into(img);
+        Glide.with(this)
+                .load(new File(path))
+                .into(img);
 
         if (dialog.getWindow() != null) {
             dialog.getWindow().setBackgroundDrawable(
