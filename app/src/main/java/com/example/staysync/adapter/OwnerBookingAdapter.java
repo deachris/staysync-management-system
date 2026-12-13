@@ -16,16 +16,10 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.Glide;
 import com.example.staysync.R;
-import com.example.staysync.database.AppDatabase;
-import com.example.staysync.model.Booking;
-import com.example.staysync.model.Payment;
-import com.example.staysync.model.Property;
-import com.example.staysync.model.RoomUnit;
-import com.example.staysync.model.User;
+import com.example.staysync.network.PaymentListResponse;
 import com.example.staysync.utils.DateUtil;
 import com.google.android.material.button.MaterialButton;
 
-import java.io.File;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -34,139 +28,338 @@ import java.util.Set;
 public class OwnerBookingAdapter
         extends RecyclerView.Adapter<OwnerBookingAdapter.VH> {
 
+    private static final String BASE_URL =
+            "http://10.160.242.113/staysync_api/";
+
     public interface Listener {
-        void onConfirm(Booking booking, Payment payment);
-        void onReject(Booking booking, Payment payment);
-        void onMarkFinished(Booking booking);
+
+        void onConfirm(PaymentListResponse.PaymentData item);
+
+        void onReject(PaymentListResponse.PaymentData item);
+
+        void onMarkFinished(PaymentListResponse.PaymentData item);
+
         void onViewProof(String path);
     }
 
-    private List<Booking> items = new ArrayList<>();
-    private final AppDatabase db;
+    private final List<PaymentListResponse.PaymentData> items =
+            new ArrayList<>();
+
     private final Listener listener;
+
     private final SharedPreferences checkInPrefs;
 
-    public OwnerBookingAdapter(Context context, Listener listener) {
-        db = AppDatabase.getInstance(context);
+    public OwnerBookingAdapter(
+            Context context,
+            Listener listener
+    ) {
+
         this.listener = listener;
+
         checkInPrefs = context.getSharedPreferences(
-                "staysync_checkin", Context.MODE_PRIVATE);
+                "staysync_checkin",
+                Context.MODE_PRIVATE
+        );
     }
 
-    public void setItems(List<Booking> list) {
-        items = list;
+    public void setItems(
+            List<PaymentListResponse.PaymentData> list
+    ) {
+
+        items.clear();
+
+        if (list != null) {
+            items.addAll(list);
+        }
+
         notifyDataSetChanged();
     }
 
     @NonNull
     @Override
     public VH onCreateViewHolder(
-            @NonNull ViewGroup parent, int viewType) {
+            @NonNull ViewGroup parent,
+            int viewType
+    ) {
 
-        View v = LayoutInflater.from(parent.getContext())
-                .inflate(R.layout.item_owner_booking, parent, false);
+        View view = LayoutInflater.from(parent.getContext())
+                .inflate(
+                        R.layout.item_owner_booking,
+                        parent,
+                        false
+                );
 
-        return new VH(v);
+        return new VH(view);
     }
 
     @Override
-    public void onBindViewHolder(@NonNull VH h, int position) {
-        Booking b = items.get(position);
+    public void onBindViewHolder(
+            @NonNull VH h,
+            int position
+    ) {
 
-        h.tvOrderCode.setText(Booking.code(b));
-        h.tvStatus.setText(Booking.label(b.status));
-        applyStatusColor(h.tvStatus, b.status);
+        PaymentListResponse.PaymentData item =
+                items.get(position);
 
-        User guest = db.userDao().getById(b.guestId);
+        if (item == null) {
+            return;
+        }
+
+        String bookingStatus = item.booking_status;
+
+        // =========================
+        // BOOKING INFORMATION
+        // =========================
+
+        h.tvOrderCode.setText(
+                "Booking #" + item.booking_id
+        );
+
+        h.tvStatus.setText(
+                getStatusLabel(bookingStatus)
+        );
+
+        applyStatusColor(
+                h.tvStatus,
+                bookingStatus
+        );
+
+        // =========================
+        // GUEST INFORMATION
+        // =========================
+
         h.tvGuestName.setText(
-                guest != null ? guest.name : "Tamu");
+                item.guest_name != null
+                        && !item.guest_name.trim().isEmpty()
+                        ? item.guest_name
+                        : "Tamu"
+        );
 
-        Property p = db.propertyDao().getById(b.propertyId);
-        RoomUnit r = db.roomUnitDao().getById(b.roomId);
+        // =========================
+        // PROPERTY AND ROOM
+        // =========================
 
-        String propName = p != null ? p.name : "Penginapan";
-        String roomName = r != null ? r.name : "Kamar";
+        String propertyName =
+                item.property_name != null
+                        ? item.property_name
+                        : "Penginapan";
+
+        String roomName =
+                item.room_name != null
+                        ? item.room_name
+                        : "Kamar";
 
         h.tvPropertyAndRoom.setText(
-                propName + " • " + roomName);
+                propertyName + " • " + roomName
+        );
 
-        h.tvCheckIn.setText(DateUtil.format(b.checkIn));
-        h.tvCheckOut.setText(DateUtil.format(b.checkOut));
-        h.tvGuests.setText(b.guestCount + " orang");
-        h.tvTotalPrice.setText(DateUtil.rupiah(b.totalPrice));
+        // =========================
+        // BOOKING DATE
+        // =========================
+
+        h.tvCheckIn.setText(
+                DateUtil.format(item.check_in)
+        );
+
+        h.tvCheckOut.setText(
+                DateUtil.format(item.check_out)
+        );
+
+        h.tvGuests.setText(
+                item.guest_count + " orang"
+        );
+
+        // =========================
+        // TOTAL PRICE
+        // =========================
+
+        double total = item.total_price > 0
+                ? item.total_price
+                : item.amount;
+
+        h.tvTotalPrice.setText(
+                DateUtil.rupiah(total)
+        );
+
+        // =========================
+        // CHECK-IN STATUS
+        // =========================
 
         Set<String> checkedIds = checkInPrefs.getStringSet(
-                "checked_in_ids", new HashSet<>());
+                "checked_in_ids",
+                new HashSet<>()
+        );
 
         boolean checkedIn = checkedIds != null
-                && checkedIds.contains(String.valueOf(b.id));
+                && checkedIds.contains(
+                String.valueOf(item.booking_id)
+        );
 
         h.tvCheckInState.setVisibility(
-                checkedIn ? View.VISIBLE : View.GONE);
+                checkedIn ? View.VISIBLE : View.GONE
+        );
 
-        Payment pay = db.paymentDao().getByBooking(b.id);
+        // =========================
+        // PAYMENT PROOF
+        // =========================
 
-        if (pay != null && pay.proofPath != null
-                && !pay.proofPath.isEmpty()) {
+        if (item.proof_path != null
+                && !item.proof_path.trim().isEmpty()) {
 
             h.layoutProof.setVisibility(View.VISIBLE);
 
+            String imageUrl = makeProofUrl(item.proof_path);
+
             Glide.with(h.itemView.getContext())
-                    .load(new File(pay.proofPath))
+                    .load(imageUrl)
+                    .placeholder(
+                            R.drawable.ic_image_placeholder
+                    )
+                    .error(
+                            R.drawable.ic_image_placeholder
+                    )
                     .into(h.imgProof);
 
             h.imgProof.setOnClickListener(
-                    v -> listener.onViewProof(pay.proofPath));
+                    v -> listener.onViewProof(item.proof_path)
+            );
 
         } else {
+
             h.layoutProof.setVisibility(View.GONE);
+
+            h.imgProof.setImageResource(
+                    R.drawable.ic_image_placeholder
+            );
+
+            h.imgProof.setOnClickListener(null);
         }
 
-        if (Booking.STATUS_MENUNGGU_KONFIRMASI.equals(b.status)) {
-            h.layoutActions.setVisibility(View.VISIBLE);
-            h.btnReject.setVisibility(View.VISIBLE);
-            h.btnAction.setText("Konfirmasi");
-            h.btnAction.setOnClickListener(
-                    v -> listener.onConfirm(b, pay));
-            h.btnReject.setOnClickListener(
-                    v -> listener.onReject(b, pay));
+        // =========================
+        // ACTION BUTTONS
+        // =========================
 
-        } else if (Booking.STATUS_DIKONFIRMASI.equals(b.status)) {
+        if ("MENUNGGU_KONFIRMASI".equals(bookingStatus)) {
+
             h.layoutActions.setVisibility(View.VISIBLE);
-            h.btnReject.setVisibility(View.GONE);
-            h.btnAction.setText("Tandai Selesai");
+
+            h.btnReject.setVisibility(View.VISIBLE);
+
+            h.btnAction.setText("Konfirmasi");
+
             h.btnAction.setOnClickListener(
-                    v -> listener.onMarkFinished(b));
+                    v -> listener.onConfirm(item)
+            );
+
+            h.btnReject.setOnClickListener(
+                    v -> listener.onReject(item)
+            );
+
+        } else if ("DIKONFIRMASI".equals(bookingStatus)) {
+
+            h.layoutActions.setVisibility(View.VISIBLE);
+
+            h.btnReject.setVisibility(View.GONE);
+
+            h.btnAction.setText("Tandai Selesai");
+
+            h.btnAction.setOnClickListener(
+                    v -> listener.onMarkFinished(item)
+            );
+
+            h.btnReject.setOnClickListener(null);
 
         } else {
+
             h.layoutActions.setVisibility(View.GONE);
+
+            h.btnAction.setOnClickListener(null);
+
+            h.btnReject.setOnClickListener(null);
         }
     }
 
-    private void applyStatusColor(TextView tv, String status) {
+    private String makeProofUrl(String path) {
+
+        String value = path.trim();
+
+        if (value.startsWith("http://")
+                || value.startsWith("https://")) {
+
+            return value;
+        }
+
+        if (value.startsWith("/")) {
+            value = value.substring(1);
+        }
+
+        return BASE_URL + value;
+    }
+
+    private String getStatusLabel(String status) {
+
+        if (status == null) {
+            return "Tidak diketahui";
+        }
+
+        switch (status) {
+
+            case "MENUNGGU_KONFIRMASI":
+                return "Menunggu Konfirmasi";
+
+            case "DIKONFIRMASI":
+                return "Dikonfirmasi";
+
+            case "SELESAI":
+                return "Selesai";
+
+            case "DIBATALKAN":
+                return "Dibatalkan";
+
+            case "MENUNGGU_PEMBAYARAN":
+                return "Menunggu Pembayaran";
+
+            default:
+                return status.replace("_", " ");
+        }
+    }
+
+    private void applyStatusColor(
+            TextView tv,
+            String status
+    ) {
+
         int bgColor;
         int textColor;
 
-        if (Booking.STATUS_DIKONFIRMASI.equals(status)) {
+        if ("DIKONFIRMASI".equals(status)) {
+
             bgColor = Color.parseColor("#D7F3EA");
             textColor = Color.parseColor("#1B6B4F");
-        } else if (Booking.STATUS_SELESAI.equals(status)) {
+
+        } else if ("SELESAI".equals(status)) {
+
             bgColor = Color.parseColor("#DCE8FF");
             textColor = Color.parseColor("#2B3A67");
-        } else if (Booking.STATUS_DIBATALKAN.equals(status)) {
+
+        } else if ("DIBATALKAN".equals(status)) {
+
             bgColor = Color.parseColor("#FDE2E4");
             textColor = Color.parseColor("#A12B35");
+
         } else {
+
             bgColor = Color.parseColor("#FFF1CC");
             textColor = Color.parseColor("#8A6100");
         }
 
-        GradientDrawable gd = new GradientDrawable();
-        gd.setShape(GradientDrawable.RECTANGLE);
-        gd.setCornerRadius(16f);
-        gd.setColor(bgColor);
+        GradientDrawable background = new GradientDrawable();
 
-        tv.setBackground(gd);
+        background.setShape(GradientDrawable.RECTANGLE);
+        background.setCornerRadius(16f);
+        background.setColor(bgColor);
+
+        tv.setBackground(background);
         tv.setTextColor(textColor);
     }
 
@@ -176,34 +369,72 @@ public class OwnerBookingAdapter
     }
 
     static class VH extends RecyclerView.ViewHolder {
-        TextView tvOrderCode, tvStatus, tvGuestName;
-        TextView tvPropertyAndRoom, tvCheckIn, tvCheckOut;
-        TextView tvGuests, tvTotalPrice, tvCheckInState;
 
-        View layoutProof, layoutActions;
+        TextView tvOrderCode;
+        TextView tvStatus;
+        TextView tvGuestName;
+
+        TextView tvPropertyAndRoom;
+        TextView tvCheckIn;
+        TextView tvCheckOut;
+
+        TextView tvGuests;
+        TextView tvTotalPrice;
+        TextView tvCheckInState;
+
+        View layoutProof;
+        View layoutActions;
+
         ImageView imgProof;
-        MaterialButton btnAction, btnReject;
 
-        VH(@NonNull View v) {
-            super(v);
+        MaterialButton btnAction;
+        MaterialButton btnReject;
 
-            tvOrderCode = v.findViewById(R.id.tvOrderCode);
-            tvStatus = v.findViewById(R.id.tvStatus);
-            tvGuestName = v.findViewById(R.id.tvGuestName);
+        VH(@NonNull View view) {
+
+            super(view);
+
+            tvOrderCode =
+                    view.findViewById(R.id.tvOrderCode);
+
+            tvStatus =
+                    view.findViewById(R.id.tvStatus);
+
+            tvGuestName =
+                    view.findViewById(R.id.tvGuestName);
+
             tvPropertyAndRoom =
-                    v.findViewById(R.id.tvPropertyAndRoom);
-            tvCheckIn = v.findViewById(R.id.tvCheckIn);
-            tvCheckOut = v.findViewById(R.id.tvCheckOut);
-            tvGuests = v.findViewById(R.id.tvGuests);
-            tvTotalPrice = v.findViewById(R.id.tvTotalPrice);
-            tvCheckInState =
-                    v.findViewById(R.id.tvCheckInState);
+                    view.findViewById(R.id.tvPropertyAndRoom);
 
-            layoutProof = v.findViewById(R.id.layoutProof);
-            imgProof = v.findViewById(R.id.imgProofThumbnail);
-            layoutActions = v.findViewById(R.id.layoutActions);
-            btnAction = v.findViewById(R.id.btnAction);
-            btnReject = v.findViewById(R.id.btnReject);
+            tvCheckIn =
+                    view.findViewById(R.id.tvCheckIn);
+
+            tvCheckOut =
+                    view.findViewById(R.id.tvCheckOut);
+
+            tvGuests =
+                    view.findViewById(R.id.tvGuests);
+
+            tvTotalPrice =
+                    view.findViewById(R.id.tvTotalPrice);
+
+            tvCheckInState =
+                    view.findViewById(R.id.tvCheckInState);
+
+            layoutProof =
+                    view.findViewById(R.id.layoutProof);
+
+            imgProof =
+                    view.findViewById(R.id.imgProofThumbnail);
+
+            layoutActions =
+                    view.findViewById(R.id.layoutActions);
+
+            btnAction =
+                    view.findViewById(R.id.btnAction);
+
+            btnReject =
+                    view.findViewById(R.id.btnReject);
         }
     }
 }

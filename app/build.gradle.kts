@@ -78,4 +78,13 @@ dependencies {
     // QR invoice dan pemindaian QR check-in
     implementation("com.google.zxing:core:3.5.3")
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
+
+    // Retrofit
+    implementation("com.squareup.retrofit2:retrofit:2.11.0")
+
+// Konversi JSON
+    implementation("com.squareup.retrofit2:converter-gson:2.11.0")
+
+// Upload foto
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
 }

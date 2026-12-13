@@ -22,6 +22,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "staysync"
+rootProject.name = "staysync-management-system"
 include(":app")
  

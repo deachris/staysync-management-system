@@ -17,8 +17,8 @@ import com.bumptech.glide.load.engine.GlideException;
 import com.bumptech.glide.request.RequestListener;
 import com.bumptech.glide.request.target.Target;
 import com.example.staysync.R;
-import com.example.staysync.model.RoomMedia;
 import com.example.staysync.utils.ZoomTouchListener;
+import com.example.staysync.model.ApiRoomMedia;
 
 import androidx.media3.common.MediaItem;
 import androidx.media3.exoplayer.ExoPlayer;
@@ -34,11 +34,11 @@ public class MediaViewerAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
     private static final int TYPE_PHOTO = 0;
     private static final int TYPE_VIDEO = 1;
 
-    private final List<RoomMedia> items;
+    private final List<ApiRoomMedia> items;
     private final Runnable onSingleTap;
     private final Map<Integer, ExoPlayer> activePlayers = new HashMap<>();
 
-    public MediaViewerAdapter(List<RoomMedia> items, Runnable onSingleTap) {
+    public MediaViewerAdapter(List<ApiRoomMedia> items, Runnable onSingleTap) {
         this.items = items;
         this.onSingleTap = onSingleTap;
     }
@@ -63,7 +63,7 @@ public class MediaViewerAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
 
     @Override
     public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
-        RoomMedia media = items.get(position);
+        ApiRoomMedia media = items.get(position);
         if (getItemViewType(position) == TYPE_PHOTO) {
             PhotoVH pVh = (PhotoVH) holder;
             ImageView img = pVh.imgPhoto;
@@ -72,7 +72,7 @@ public class MediaViewerAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
             img.setOnTouchListener(zoomListener);
 
             Glide.with(img.getContext())
-                    .load(new File(media.path))
+                    .load(media.url)
                     .listener(new RequestListener<Drawable>() {
                         @Override
                         public boolean onLoadFailed(@Nullable GlideException e, Object model, Target<Drawable> target, boolean isFirstResource) {
@@ -94,7 +94,9 @@ public class MediaViewerAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
             activePlayers.put(position, player);
             playerView.setPlayer(player);
 
-            MediaItem mediaItem = MediaItem.fromUri(Uri.fromFile(new File(media.path)));
+            MediaItem mediaItem = MediaItem.fromUri(
+                    Uri.parse(media.url)
+            );
             player.setMediaItem(mediaItem);
             player.prepare();
         }

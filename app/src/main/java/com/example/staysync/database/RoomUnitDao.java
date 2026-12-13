@@ -1,5 +1,6 @@
 package com.example.staysync.database;
 
+import androidx.room.OnConflictStrategy;
 import androidx.room.Dao;
 import androidx.room.Delete;
 import androidx.room.Insert;
@@ -30,4 +31,8 @@ public interface RoomUnitDao {
 
     @Query("SELECT MAX(capacity) FROM rooms WHERE propertyId = :propertyId")
     int getMaxCapacityByProperty(int propertyId);
+    // Menyimpan atau memperbarui kamar dari server
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    void insertFromServer(RoomUnit room);
+
 }

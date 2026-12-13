@@ -6,6 +6,7 @@ import androidx.room.Insert;
 import androidx.room.Query;
 import com.example.staysync.model.RoomMedia;
 import java.util.List;
+import androidx.room.OnConflictStrategy;
 
 @Dao
 public interface RoomMediaDao {
@@ -23,4 +24,5 @@ public interface RoomMediaDao {
 
     @Query("DELETE FROM room_media WHERE roomId = :roomId")
     void deleteByRoom(int roomId);
+
 }

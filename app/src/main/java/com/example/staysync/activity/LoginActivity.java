@@ -7,18 +7,21 @@ import android.widget.EditText;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import com.example.staysync.activity.BaseActivity;
-
 import com.example.staysync.R;
-import com.example.staysync.database.AppDatabase;
-import com.example.staysync.model.User;
-import com.example.staysync.utils.HashUtil;
+import com.example.staysync.network.ApiClient;
+import com.example.staysync.network.ApiService;
+import com.example.staysync.network.LoginRequest;
+import com.example.staysync.network.AuthResponse;
 import com.example.staysync.utils.SessionManager;
+
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
 
 public class LoginActivity extends BaseActivity {
 
     private EditText etEmail, etPassword;
-    private AppDatabase db;
+    private Button btnLogin;
     private SessionManager session;
 
     @Override
@@ -26,10 +29,8 @@ public class LoginActivity extends BaseActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_login);
 
-        db = AppDatabase.getInstance(this);
         session = new SessionManager(this);
 
-        // Kalau sudah login, langsung ke beranda
         if (session.isLoggedIn()) {
             goToHome(session.getRole());
             return;
@@ -37,37 +38,119 @@ public class LoginActivity extends BaseActivity {
 
         etEmail = findViewById(R.id.etEmail);
         etPassword = findViewById(R.id.etPassword);
-        Button btnLogin = findViewById(R.id.btnLogin);
-        TextView tvToRegister = findViewById(R.id.tvToRegister);
+
+        btnLogin = findViewById(R.id.btnLogin);
+
+        TextView tvToRegister =
+                findViewById(R.id.tvToRegister);
 
         btnLogin.setOnClickListener(v -> login());
+
         tvToRegister.setOnClickListener(v ->
-                startActivity(new Intent(this, RegisterActivity.class)));
+                startActivity(
+                        new Intent(this, RegisterActivity.class)
+                )
+        );
     }
 
     private void login() {
-        String email = etEmail.getText().toString().trim();
-        String password = etPassword.getText().toString();
+
+        String email =
+                etEmail.getText().toString().trim();
+
+        String password =
+                etPassword.getText().toString();
 
         if (email.isEmpty() || password.isEmpty()) {
-            Toast.makeText(this, "Email dan password wajib diisi", Toast.LENGTH_SHORT).show();
+            Toast.makeText(
+                    this,
+                    "Email dan password wajib diisi",
+                    Toast.LENGTH_SHORT
+            ).show();
             return;
         }
 
-        User user = db.userDao().login(email, HashUtil.sha256(password));
-        if (user == null) {
-            Toast.makeText(this, "Email atau password salah", Toast.LENGTH_SHORT).show();
-            return;
-        }
+        btnLogin.setEnabled(false);
 
-        session.saveLogin(user.id, user.role);
-        goToHome(user.role);
+        ApiService apiService =
+                ApiClient.getClient().create(ApiService.class);
+
+        LoginRequest request =
+                new LoginRequest(email, password);
+
+        apiService.login(request).enqueue(
+                new Callback<AuthResponse>() {
+
+                    @Override
+                    public void onResponse(
+                            Call<AuthResponse> call,
+                            Response<AuthResponse> response
+                    ) {
+
+                        btnLogin.setEnabled(true);
+
+                        AuthResponse result = response.body();
+
+                        if (response.isSuccessful()
+                                && result != null
+                                && result.success
+                                && result.user != null
+                                && result.token != null) {
+
+                            session.saveLogin(
+                                    result.user.id,
+                                    result.user.role,
+                                    result.token,
+                                    result.user.name,
+                                    result.user.email
+                            );
+
+                            Toast.makeText(
+                                    LoginActivity.this,
+                                    "Login berhasil",
+                                    Toast.LENGTH_SHORT
+                            ).show();
+
+                            goToHome(result.user.role);
+
+                        } else {
+
+                            String message = result != null
+                                    ? result.message
+                                    : "Login gagal. HTTP "
+                                      + response.code();
+
+                            Toast.makeText(
+                                    LoginActivity.this,
+                                    message,
+                                    Toast.LENGTH_LONG
+                            ).show();
+                        }
+                    }
+
+                    @Override
+                    public void onFailure(
+                            Call<AuthResponse> call,
+                            Throwable t
+                    ) {
+
+                        btnLogin.setEnabled(true);
+
+                        Toast.makeText(
+                                LoginActivity.this,
+                                "Koneksi gagal: " + t.getMessage(),
+                                Toast.LENGTH_LONG
+                        ).show();
+                    }
+                });
     }
 
     private void goToHome(String role) {
-        Intent intent = "OWNER".equals(role)
+
+        Intent intent = "OWNER".equalsIgnoreCase(role)
                 ? new Intent(this, OwnerHomeActivity.class)
                 : new Intent(this, GuestHomeActivity.class);
+
         startActivity(intent);
         finish();
     }

@@ -11,32 +11,26 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.Glide;
 import com.example.staysync.R;
-import com.example.staysync.model.RoomMedia;
+import com.example.staysync.model.ApiRoomMedia;
 
-import java.io.File;
-import java.text.SimpleDateFormat;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.List;
-import java.util.Locale;
 
 public class MediaAdapter extends RecyclerView.Adapter<MediaAdapter.VH> {
 
     public interface Listener {
-        void onClick(RoomMedia media);
-        void onLongClick(RoomMedia media);
+        void onClick(ApiRoomMedia media);
+        void onLongClick(ApiRoomMedia media);
     }
 
-    private List<RoomMedia> items = new ArrayList<>();
+    private List<ApiRoomMedia> items = new ArrayList<>();
     private final Listener listener;
-    private final SimpleDateFormat fmt =
-            new SimpleDateFormat("dd MMM yyyy, HH:mm", new Locale("id", "ID"));
 
     public MediaAdapter(Listener listener) {
         this.listener = listener;
     }
 
-    public void setItems(List<RoomMedia> list) {
+    public void setItems(List<ApiRoomMedia> list) {
         this.items = list;
         notifyDataSetChanged();
     }
@@ -51,12 +45,22 @@ public class MediaAdapter extends RecyclerView.Adapter<MediaAdapter.VH> {
 
     @Override
     public void onBindViewHolder(@NonNull VH h, int position) {
-        RoomMedia m = items.get(position);
-        // Glide otomatis mengambil frame pertama untuk file video
-        Glide.with(h.itemView.getContext()).load(new File(m.path)).into(h.img);
-        h.tvPlay.setVisibility("VIDEO".equals(m.type) ? View.VISIBLE : View.GONE);
-        h.tvDate.setText(fmt.format(new Date(m.createdAt)));
+        ApiRoomMedia m = items.get(position);
+
+        Glide.with(h.itemView.getContext())
+                .load(m.url)
+                .into(h.img);
+
+        h.tvPlay.setVisibility(
+                "VIDEO".equals(m.type) ? View.VISIBLE : View.GONE
+        );
+
+        h.tvDate.setText(
+                m.createdAt != null ? m.createdAt : ""
+        );
+
         h.itemView.setOnClickListener(v -> listener.onClick(m));
+
         h.itemView.setOnLongClickListener(v -> {
             listener.onLongClick(m);
             return true;

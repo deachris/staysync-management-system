@@ -1,3 +1,4 @@
+
 package com.example.staysync.activity;
 
 import android.animation.ValueAnimator;
@@ -5,13 +6,15 @@ import android.os.Bundle;
 import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import com.example.staysync.R;
 import com.example.staysync.database.AppDatabase;
-import com.example.staysync.model.Booking;
 import com.example.staysync.model.Property;
 import com.example.staysync.model.RoomUnit;
-import com.example.staysync.model.User;
+import com.example.staysync.network.ApiClient;
+import com.example.staysync.network.ApiService;
+import com.example.staysync.network.PaymentListResponse;
 import com.example.staysync.utils.SessionManager;
 import com.example.staysync.view.BarChartView;
 
@@ -20,19 +23,36 @@ import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.TimeZone;
+
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
 
 public class OwnerDashboardActivity extends BaseActivity {
 
-    private static final long DAY_MS =
-            24L * 60L * 60L * 1000L;
+    private static final long DAY_MS = 24L * 60L * 60L * 1000L;
+
+    private static final String STATUS_PENDING = "MENUNGGU_KONFIRMASI";
+    private static final String STATUS_CONFIRMED = "DIKONFIRMASI";
+    private static final String STATUS_FINISHED = "SELESAI";
+    private static final String PAYMENT_ACCEPTED = "DITERIMA";
 
     private final Locale locale = new Locale("id", "ID");
+    private final TimeZone timeZone =
+            TimeZone.getTimeZone("Asia/Jakarta");
 
     private AppDatabase db;
+    private SessionManager session;
+
+    private ApiService apiService;
+    private Call<PaymentListResponse> paymentCall;
+
     private int ownerId;
 
     private LinearLayout topPropertiesContainer;
@@ -45,7 +65,12 @@ public class OwnerDashboardActivity extends BaseActivity {
         setContentView(R.layout.activity_owner_dashboard);
 
         db = AppDatabase.getInstance(this);
-        ownerId = new SessionManager(this).getUserId();
+        session = new SessionManager(this);
+
+        ownerId = session.getUserId();
+
+        apiService = ApiClient.getClient()
+                .create(ApiService.class);
 
         findViewById(R.id.btnDashboardBack)
                 .setOnClickListener(v -> finish());
@@ -53,14 +78,12 @@ public class OwnerDashboardActivity extends BaseActivity {
         TextView greeting =
                 findViewById(R.id.tvDashboardGreeting);
 
-        User owner = db.userDao().getById(ownerId);
+        String ownerName = session.getName();
 
         greeting.setText(
-                owner != null
-                        && owner.name != null
-                        && !owner.name.trim().isEmpty()
+                ownerName != null && !ownerName.trim().isEmpty()
                         ? "Ringkasan performa penginapan, "
-                          + owner.name.trim()
+                          + ownerName.trim()
                         : "Ringkasan performa penginapan Anda"
         );
 
@@ -70,29 +93,126 @@ public class OwnerDashboardActivity extends BaseActivity {
         tvEmpty = findViewById(R.id.tvDashboardEmpty);
 
         chart = findViewById(R.id.dashboardBarChart);
+    }
 
+    @Override
+    protected void onResume() {
+        super.onResume();
         loadDashboard();
+    }
+
+    private String getAuthorizationToken() {
+        String token = session.getToken();
+
+        if (token == null || token.trim().isEmpty()) {
+            return "";
+        }
+
+        token = token.trim();
+
+        if (token.regionMatches(true, 0, "Bearer ", 0, 7)) {
+            return token;
+        }
+
+        return "Bearer " + token;
     }
 
     private void loadDashboard() {
 
+        if (paymentCall != null) {
+            paymentCall.cancel();
+        }
+
+        String token = getAuthorizationToken();
+
+        if (token.isEmpty()) {
+            Toast.makeText(
+                    this,
+                    "Token login tidak ditemukan. Silakan login kembali.",
+                    Toast.LENGTH_LONG
+            ).show();
+            return;
+        }
+
+        paymentCall = apiService.getOwnerPayments(token);
+
+        paymentCall.enqueue(new Callback<PaymentListResponse>() {
+
+            @Override
+            public void onResponse(
+                    Call<PaymentListResponse> call,
+                    Response<PaymentListResponse> response
+            ) {
+
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+
+                if (!response.isSuccessful()) {
+                    Toast.makeText(
+                            OwnerDashboardActivity.this,
+                            "Gagal mengambil transaksi. Kode: "
+                                    + response.code(),
+                            Toast.LENGTH_LONG
+                    ).show();
+                    return;
+                }
+
+                PaymentListResponse result = response.body();
+
+                if (result == null || !result.success) {
+                    Toast.makeText(
+                            OwnerDashboardActivity.this,
+                            "Data transaksi tidak dapat dibaca.",
+                            Toast.LENGTH_LONG
+                    ).show();
+                    return;
+                }
+
+                List<PaymentListResponse.PaymentData> payments =
+                        result.payments;
+
+                if (payments == null) {
+                    payments = new ArrayList<>();
+                }
+
+                renderDashboard(payments);
+            }
+
+            @Override
+            public void onFailure(
+                    Call<PaymentListResponse> call,
+                    Throwable t
+            ) {
+
+                if (call.isCanceled()
+                        || isFinishing()
+                        || isDestroyed()) {
+                    return;
+                }
+
+                Toast.makeText(
+                        OwnerDashboardActivity.this,
+                        "Koneksi gagal: " + t.getMessage(),
+                        Toast.LENGTH_LONG
+                ).show();
+            }
+        });
+    }
+
+    private void renderDashboard(
+            List<PaymentListResponse.PaymentData> payments
+    ) {
+
         List<Property> properties =
                 db.propertyDao().getByOwner(ownerId);
 
-        List<Booking> bookings =
-                db.bookingDao().getByOwner(ownerId);
+        if (properties == null) {
+            properties = new ArrayList<>();
+        }
 
-        Calendar now = Calendar.getInstance(
-                TimeZone.getTimeZone("UTC")
-        );
+        Calendar now = Calendar.getInstance(timeZone);
 
-        int totalOrders = bookings.size();
-        int pending = 0;
-
-        double monthIncome = 0;
-        double[] income = new double[6];
-
-        // Awal bulan ini
         Calendar currentMonth = (Calendar) now.clone();
 
         currentMonth.set(Calendar.DAY_OF_MONTH, 1);
@@ -109,31 +229,28 @@ public class OwnerDashboardActivity extends BaseActivity {
         long monthEnd = nextMonth.getTimeInMillis();
 
         int daysInMonth =
-                currentMonth.getActualMaximum(
-                        Calendar.DAY_OF_MONTH
-                );
+                currentMonth.getActualMaximum(Calendar.DAY_OF_MONTH);
 
-        // Rentang enam bulan
         Calendar sixMonthsStart =
                 (Calendar) currentMonth.clone();
 
         sixMonthsStart.add(Calendar.MONTH, -5);
-
-        long sixStart =
-                sixMonthsStart.getTimeInMillis();
 
         Calendar sixMonthsEnd =
                 (Calendar) currentMonth.clone();
 
         sixMonthsEnd.add(Calendar.MONTH, 1);
 
-        long sixEnd =
-                sixMonthsEnd.getTimeInMillis();
+        long sixStart = sixMonthsStart.getTimeInMillis();
+        long sixEnd = sixMonthsEnd.getTimeInMillis();
 
-        // Hitung total kamar dan inisialisasi properti
-        Map<Integer, Integer> propertyOrders =
-                new HashMap<>();
+        Set<Integer> allBookingIds = new HashSet<>();
+        Set<Integer> pendingBookingIds = new HashSet<>();
 
+        double monthIncome = 0;
+        double[] income = new double[6];
+
+        // Jumlah semua kamar yang tersedia di database lokal.
         int totalRooms = 0;
 
         for (Property property : properties) {
@@ -141,90 +258,161 @@ public class OwnerDashboardActivity extends BaseActivity {
             List<RoomUnit> rooms =
                     db.roomUnitDao().getByProperty(property.id);
 
-            totalRooms += rooms == null ? 0 : rooms.size();
-
-            propertyOrders.put(property.id, 0);
+            if (rooms != null) {
+                totalRooms += rooms.size();
+            }
         }
 
-        long occupiedNights = 0;
+        // Menyimpan kamar yang sudah dihitung pada setiap tanggal.
+        Set<String> occupiedRoomDays = new HashSet<>();
 
-        // Proses pesanan
-        for (Booking booking : bookings) {
+        Map<Integer, PropertySummary> propertyOrders =
+                new HashMap<>();
 
-            if (Booking.STATUS_MENUNGGU_KONFIRMASI
-                    .equals(booking.status)) {
-                pending++;
-            }
+        for (PaymentListResponse.PaymentData payment : payments) {
 
-            if (!isCountedStatus(booking.status)) {
+            if (payment == null) {
                 continue;
             }
 
-            // Pendapatan bulan ini
-            if (booking.checkIn >= monthStart
-                    && booking.checkIn < monthEnd) {
+            String bookingStatus =
+                    normalizeStatus(payment.booking_status);
 
-                monthIncome += booking.totalPrice;
+            String paymentStatus =
+                    normalizeStatus(payment.payment_status);
+
+            allBookingIds.add(payment.booking_id);
+
+            if (STATUS_PENDING.equals(bookingStatus)) {
+                pendingBookingIds.add(payment.booking_id);
             }
 
-            // Pendapatan enam bulan terakhir
-            if (booking.checkIn >= sixStart
-                    && booking.checkIn < sixEnd) {
+            // Data properti terlaris.
+            if (!"DIBATALKAN".equals(bookingStatus)) {
 
-                Calendar checkInCal = Calendar.getInstance(
-                        TimeZone.getTimeZone("UTC")
-                );
+                PropertySummary summary =
+                        propertyOrders.get(payment.property_id);
 
-                checkInCal.setTimeInMillis(booking.checkIn);
+                if (summary == null) {
 
-                int monthOffset =
-                        (checkInCal.get(Calendar.YEAR)
-                                - sixMonthsStart.get(Calendar.YEAR))
-                                * 12
-                                + checkInCal.get(Calendar.MONTH)
-                                - sixMonthsStart.get(Calendar.MONTH);
+                    summary = new PropertySummary();
 
-                if (monthOffset >= 0 && monthOffset < 6) {
-                    income[monthOffset] += booking.totalPrice;
+                    summary.id = payment.property_id;
+                    summary.name = payment.property_name;
+
+                    propertyOrders.put(
+                            payment.property_id,
+                            summary
+                    );
+                }
+
+                summary.bookingIds.add(payment.booking_id);
+            }
+
+            // Pendapatan.
+            if (PAYMENT_ACCEPTED.equals(paymentStatus)) {
+
+                double amount = payment.total_price > 0
+                        ? payment.total_price
+                        : payment.amount;
+
+                long paymentDate =
+                        normalizeTimestamp(payment.payment_created_at);
+
+                if (paymentDate >= monthStart
+                        && paymentDate < monthEnd) {
+                    monthIncome += amount;
+                }
+
+                if (paymentDate >= sixStart
+                        && paymentDate < sixEnd) {
+
+                    Calendar paymentCalendar =
+                            Calendar.getInstance(timeZone);
+
+                    paymentCalendar.setTimeInMillis(paymentDate);
+
+                    int monthOffset =
+                            (paymentCalendar.get(Calendar.YEAR)
+                                    - sixMonthsStart.get(Calendar.YEAR))
+                                    * 12
+                                    + paymentCalendar.get(Calendar.MONTH)
+                                    - sixMonthsStart.get(Calendar.MONTH);
+
+                    if (monthOffset >= 0 && monthOffset < 6) {
+                        income[monthOffset] += amount;
+                    }
                 }
             }
 
-            // Hitung malam yang beririsan dengan bulan ini
-            long overlapStart =
-                    Math.max(booking.checkIn, monthStart);
-
-            long overlapEnd =
-                    Math.min(booking.checkOut, monthEnd);
-
-            if (overlapEnd > overlapStart) {
-                occupiedNights += Math.max(
-                        0L,
-                        (overlapEnd - overlapStart) / DAY_MS
-                );
+            // Hitung hunian hanya untuk booking terkonfirmasi/selesai.
+            if (!isCountedStatus(bookingStatus)) {
+                continue;
             }
 
-            // Jumlah pesanan per properti
-            Integer count =
-                    propertyOrders.get(booking.propertyId);
+            long checkIn =
+                    normalizeTimestamp(payment.check_in);
 
-            if (count != null) {
-                propertyOrders.put(
-                        booking.propertyId,
-                        count + 1
-                );
+            long checkOut =
+                    normalizeTimestamp(payment.check_out);
+
+            if (checkIn <= 0 || checkOut <= checkIn) {
+                continue;
+            }
+
+            long overlapStart = Math.max(checkIn, monthStart);
+            long overlapEnd = Math.min(checkOut, monthEnd);
+
+            if (overlapEnd <= overlapStart) {
+                continue;
+            }
+
+            // Identitas kamar. Jika room_id tidak tersedia,
+            // gunakan booking_id sebagai identitas sementara.
+            String roomKey = payment.room_id > 0
+                    ? "ROOM_" + payment.room_id
+                    : "BOOKING_" + payment.booking_id;
+
+            Calendar occupiedDay =
+                    Calendar.getInstance(timeZone);
+
+            occupiedDay.setTimeInMillis(overlapStart);
+
+            occupiedDay.set(Calendar.HOUR_OF_DAY, 0);
+            occupiedDay.set(Calendar.MINUTE, 0);
+            occupiedDay.set(Calendar.SECOND, 0);
+            occupiedDay.set(Calendar.MILLISECOND, 0);
+
+            while (occupiedDay.getTimeInMillis() < overlapEnd) {
+
+                String dayKey = roomKey + "_"
+                        + occupiedDay.getTimeInMillis();
+
+                // Set mencegah kamar yang sama dihitung dua kali.
+                occupiedRoomDays.add(dayKey);
+
+                occupiedDay.add(Calendar.DAY_OF_MONTH, 1);
             }
         }
 
-        // Tingkat hunian
-        double occupancy = totalRooms <= 0
-                ? 0d
-                : Math.min(
-                100d,
-                occupiedNights * 100d
-                / (totalRooms * (double) daysInMonth)
-        );
+        int totalOrders = allBookingIds.size();
+        int pending = pendingBookingIds.size();
 
-        // Tampilkan kartu statistik
+        // Total kamar terisi per hari.
+        long occupiedNights = occupiedRoomDays.size();
+
+        // Tingkat hunian dalam satu bulan.
+        double occupancy = 0;
+
+        if (totalRooms > 0 && daysInMonth > 0) {
+
+            occupancy =
+                    (occupiedNights * 100d)
+                            / (totalRooms * (double) daysInMonth);
+
+            occupancy = Math.min(100d, occupancy);
+        }
+
         animateNumber(
                 findViewById(R.id.tvIncomeValue),
                 monthIncome,
@@ -249,7 +437,7 @@ public class OwnerDashboardActivity extends BaseActivity {
                 false
         );
 
-        // Label enam bulan
+        // Grafik enam bulan.
         String[] monthLabels = new String[6];
 
         String[] monthNames = {
@@ -269,24 +457,45 @@ public class OwnerDashboardActivity extends BaseActivity {
             labelCalendar.add(Calendar.MONTH, 1);
         }
 
-        // Indeks 5 adalah bulan berjalan
         chart.setData(monthLabels, income, 5);
 
-        renderTopProperties(properties, propertyOrders);
+        renderTopProperties(propertyOrders);
 
-        // Empty state
         tvEmpty.setVisibility(
-                bookings.isEmpty() ? View.VISIBLE : View.GONE
+                payments.isEmpty()
+                        ? View.VISIBLE
+                        : View.GONE
         );
+    }
+
+    // Mendukung timestamp Unix dalam detik maupun milidetik.
+    private long normalizeTimestamp(long timestamp) {
+
+        if (timestamp <= 0) {
+            return 0;
+        }
+
+        // Timestamp 10 digit biasanya dalam detik.
+        if (timestamp < 100000000000L) {
+            return timestamp * 1000L;
+        }
+
+        return timestamp;
+    }
+
+    private String normalizeStatus(String status) {
+
+        return status == null
+                ? ""
+                : status.trim().toUpperCase(Locale.ROOT);
     }
 
     private boolean isCountedStatus(String status) {
 
-        return Booking.STATUS_DIKONFIRMASI.equals(status)
-                || Booking.STATUS_SELESAI.equals(status);
+        return STATUS_CONFIRMED.equals(status)
+                || STATUS_FINISHED.equals(status);
     }
 
-    // Animasi angka 600 ms
     private void animateNumber(
             TextView target,
             double endValue,
@@ -338,44 +547,35 @@ public class OwnerDashboardActivity extends BaseActivity {
                 .format(amount);
     }
 
-    // Tampilkan tiga properti dengan pesanan terbanyak
     private void renderTopProperties(
-            List<Property> properties,
-            Map<Integer, Integer> counts
+            Map<Integer, PropertySummary> counts
     ) {
 
         topPropertiesContainer.removeAllViews();
 
-        List<Property> sorted =
-                new ArrayList<>(properties);
+        List<PropertySummary> sorted =
+                new ArrayList<>(counts.values());
 
         Collections.sort(sorted, (a, b) ->
                 Integer.compare(
-                        counts.containsKey(b.id)
-                                ? counts.get(b.id) : 0,
-                        counts.containsKey(a.id)
-                                ? counts.get(a.id) : 0
+                        b.bookingIds.size(),
+                        a.bookingIds.size()
                 )
         );
 
         int max = 0;
 
-        for (Property property : sorted) {
-            max = Math.max(
-                    max,
-                    counts.containsKey(property.id)
-                            ? counts.get(property.id) : 0
-            );
+        for (PropertySummary item : sorted) {
+            max = Math.max(max, item.bookingIds.size());
         }
 
         int shown = Math.min(3, sorted.size());
 
         for (int i = 0; i < shown; i++) {
 
-            Property property = sorted.get(i);
+            PropertySummary property = sorted.get(i);
 
-            int count = counts.containsKey(property.id)
-                    ? counts.get(property.id) : 0;
+            int count = property.bookingIds.size();
 
             View row = getLayoutInflater().inflate(
                     R.layout.item_dashboard_property,
@@ -399,14 +599,16 @@ public class OwnerDashboardActivity extends BaseActivity {
 
             name.setText(
                     property.name == null
+                            || property.name.trim().isEmpty()
                             ? "Properti tanpa nama"
                             : property.name
             );
 
             orders.setText(count + " pesanan");
 
-            float fraction =
-                    max == 0 ? 0f : count / (float) max;
+            float fraction = max == 0
+                    ? 0f
+                    : count / (float) max;
 
             progress.post(() -> {
 
@@ -432,11 +634,29 @@ public class OwnerDashboardActivity extends BaseActivity {
 
             TextView empty = new TextView(this);
 
-            empty.setText("Belum ada properti.");
+            empty.setText("Belum ada transaksi properti.");
             empty.setTextColor(0xFF6B7BA8);
             empty.setTextSize(13);
 
             topPropertiesContainer.addView(empty);
         }
+    }
+
+    private static class PropertySummary {
+
+        int id;
+        String name;
+
+        Set<Integer> bookingIds = new HashSet<>();
+    }
+
+    @Override
+    protected void onDestroy() {
+
+        if (paymentCall != null) {
+            paymentCall.cancel();
+        }
+
+        super.onDestroy();
     }
 }

@@ -2,17 +2,20 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- Permissions -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
+    <!-- Camera -->
     <uses-feature
         android:name="android.hardware.camera"
         android:required="false" />
 
     <application
         android:allowBackup="true"
+        android:usesCleartextTraffic="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
@@ -21,6 +24,7 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Staysync">
 
+        <!-- API Keys -->
         <meta-data
             android:name="com.google.android.geo.API_KEY"
             android:value="${MAPS_API_KEY}" />
@@ -29,7 +33,7 @@
             android:name="com.example.staysync.AI_API_KEY"
             android:value="${AI_API_KEY}" />
 
-
+        <!-- Main Activity -->
         <activity
             android:name=".activity.MainActivity"
             android:exported="true">
@@ -41,6 +45,7 @@
 
         </activity>
 
+        <!-- Authentication -->
         <activity
             android:name=".activity.LoginActivity"
             android:exported="false"
@@ -50,44 +55,61 @@
             android:name=".activity.RegisterActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
+
+        <!-- Owner -->
         <activity
             android:name=".activity.OwnerHomeActivity"
             android:exported="false" />
+
         <activity
             android:name=".activity.OwnerDashboardActivity"
             android:exported="false" />
+
         <activity
             android:name=".activity.OwnerBookingsActivity"
             android:exported="false" />
+
+        <!-- QR Check-In -->
+        <activity
+            android:name=".activity.ScanCheckInActivity"
+            android:exported="false" />
+
         <activity
             android:name=".activity.AddEditPropertyActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
+
         <activity
             android:name=".activity.RoomListActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
+
         <activity
             android:name=".activity.RoomMediaActivity"
             android:exported="false" />
+
         <activity
             android:name=".activity.MediaViewerActivity"
             android:exported="false"
             android:configChanges="orientation|screenSize|keyboardHidden" />
 
-        <!-- Tahap B: sisi pengunjung -->
+        <!-- Guest -->
         <activity
             android:name=".activity.GuestHomeActivity"
             android:exported="false" />
+
         <activity
             android:name=".activity.PropertyDetailActivity"
             android:exported="false" />
+
         <activity
             android:name=".activity.GuestMapActivity"
             android:exported="false" />
+
         <activity
             android:name=".activity.BookingActivity"
             android:exported="false" />
+
         <activity
             android:name=".activity.BookingHistoryActivity"
             android:exported="false" />
@@ -97,23 +119,27 @@
             android:exported="false"
             android:windowSoftInputMode="adjustPan" />
 
-        <!-- Tahap C: pembayaran dan review -->
+        <!-- Payment and Review -->
         <activity
             android:name=".activity.PaymentActivity"
             android:exported="false" />
+
         <activity
             android:name=".activity.ReviewActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 
+        <!-- File Provider -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
             android:exported="false"
             android:grantUriPermissions="true">
+
             <meta-data
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths" />
+
         </provider>
 
     </application>

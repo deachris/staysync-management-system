@@ -1,639 +1,740 @@
 
 package com.example.staysync.activity;
 
-import android.app.Dialog;
-import android.content.SharedPreferences;
-import android.graphics.Color;
-import android.graphics.Typeface;
-import android.graphics.drawable.ColorDrawable;
-import android.graphics.drawable.GradientDrawable;
+import android.app.AlertDialog;
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
-import android.view.ViewGroup;
-import android.view.Window;
-import android.widget.Button;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
-import android.widget.LinearLayout;
-import android.widget.TextView;
 import android.widget.Toast;
-import android.widget.ScrollView;
-import android.view.WindowManager;
 
+import androidx.annotation.NonNull;
+import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.Glide;
 import com.example.staysync.R;
 import com.example.staysync.adapter.OwnerBookingAdapter;
-import com.example.staysync.database.AppDatabase;
-import com.example.staysync.model.Booking;
-import com.example.staysync.model.Payment;
-import com.example.staysync.model.Property;
-import com.example.staysync.model.RoomUnit;
-import com.example.staysync.model.User;
-import com.example.staysync.utils.DateUtil;
-import com.example.staysync.utils.DialogUtil;
+import com.example.staysync.network.ApiClient;
+import com.example.staysync.network.ApiMessageResponse;
+import com.example.staysync.network.ApiService;
+import com.example.staysync.network.PaymentListResponse;
 import com.example.staysync.utils.SessionManager;
+import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
-import com.google.mlkit.vision.barcode.common.Barcode;
-import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions;
-import com.google.mlkit.vision.codescanner.GmsBarcodeScanning;
 
-import java.io.File;
+import org.json.JSONObject;
+
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
-public class OwnerBookingsActivity extends BaseActivity {
+import okhttp3.MediaType;
+import okhttp3.RequestBody;
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
 
-    private AppDatabase db;
-    private SessionManager session;
-    private OwnerBookingAdapter adapter;
-    private RecyclerView rv;
+public class OwnerBookingsActivity extends AppCompatActivity
+        implements OwnerBookingAdapter.Listener {
+
+    private static final String BASE_URL =
+            "http://10.160.242.113/staysync_api/";
+
+    private RecyclerView rvBookings;
     private View layoutEmpty;
+    private ChipGroup chipGroupFilter;
 
-    private String currentFilter =
-            Booking.STATUS_MENUNGGU_KONFIRMASI;
+    private Chip chipPending;
+    private Chip chipConfirmed;
+    private Chip chipFinished;
+    private Chip chipAll;
 
-    private SharedPreferences checkInPrefs;
+    private View btnBack;
+    private View btnScanCheckIn;
+
+    private OwnerBookingAdapter adapter;
+    private ApiService apiService;
+    private SessionManager session;
+
+    private final List<PaymentListResponse.PaymentData> allPayments =
+            new ArrayList<>();
+
+    private String currentFilter = "MENUNGGU_KONFIRMASI";
+
+    private Call<PaymentListResponse> paymentsCall;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_owner_bookings);
 
-        findViewById(R.id.btnBack).setOnClickListener(v -> finish());
-
-        db = AppDatabase.getInstance(this);
         session = new SessionManager(this);
+        apiService = ApiClient.getClient().create(ApiService.class);
 
-        checkInPrefs = getSharedPreferences(
-                "staysync_checkin", MODE_PRIVATE);
+        initViews();
+        setupRecyclerView();
+        setupFilters();
+        setupButtons();
 
-        rv = findViewById(R.id.rvBookings);
-        layoutEmpty = findViewById(R.id.layoutEmpty);
+        if (!session.isLoggedIn()) {
+            Toast.makeText(
+                    this,
+                    "Sesi login tidak ditemukan. Silakan login kembali.",
+                    Toast.LENGTH_LONG
+            ).show();
 
-        findViewById(R.id.btnScanCheckIn)
-                .setOnClickListener(v -> startQrScanner());
-
-        adapter = new OwnerBookingAdapter(this,
-                new OwnerBookingAdapter.Listener() {
-
-                    @Override
-                    public void onConfirm(Booking booking, Payment payment) {
-
-                        if (payment == null) {
-                            DialogUtil.showAlert(
-                                    OwnerBookingsActivity.this,
-                                    "Pembayaran Tidak Ditemukan",
-                                    "Pesanan belum memiliki data pembayaran.",
-                                    null
-                            );
-                            return;
-                        }
-
-                        DialogUtil.showConfirm(
-                                OwnerBookingsActivity.this,
-                                "Konfirmasi Pesanan",
-                                "Terima pesanan " + Booking.code(booking) + "?",
-                                "Konfirmasi",
-                                () -> {
-                                    payment.status = Payment.STATUS_DITERIMA;
-                                    db.paymentDao().update(payment);
-
-                                    booking.status =
-                                            Booking.STATUS_DIKONFIRMASI;
-                                    db.bookingDao().update(booking);
-
-                                    Toast.makeText(
-                                            OwnerBookingsActivity.this,
-                                            "Pesanan dikonfirmasi",
-                                            Toast.LENGTH_SHORT
-                                    ).show();
-
-                                    loadBookings();
-                                }
-                        );
-                    }
-
-                    @Override
-                    public void onReject(Booking booking, Payment payment) {
-
-                        DialogUtil.showConfirm(
-                                OwnerBookingsActivity.this,
-                                "Tolak Pesanan",
-                                "Tolak pesanan " + Booking.code(booking)
-                                        + "? Tamu dapat mengunggah ulang bukti transfer.",
-                                "Tolak",
-                                () -> {
-                                    if (payment != null) {
-                                        payment.status = Payment.STATUS_DITOLAK;
-                                        db.paymentDao().update(payment);
-                                    }
-
-                                    booking.status =
-                                            Booking.STATUS_MENUNGGU_PEMBAYARAN;
-                                    db.bookingDao().update(booking);
-
-                                    Toast.makeText(
-                                            OwnerBookingsActivity.this,
-                                            "Pesanan ditolak",
-                                            Toast.LENGTH_SHORT
-                                    ).show();
-
-                                    loadBookings();
-                                }
-                        );
-                    }
-
-                    @Override
-                    public void onMarkFinished(Booking booking) {
-
-                        DialogUtil.showConfirm(
-                                OwnerBookingsActivity.this,
-                                "Selesaikan Pesanan",
-                                "Tandai pesanan " + Booking.code(booking)
-                                        + " sebagai selesai?",
-                                "Selesai",
-                                () -> {
-                                    booking.status = Booking.STATUS_SELESAI;
-                                    db.bookingDao().update(booking);
-                                    loadBookings();
-                                }
-                        );
-                    }
-
-                    @Override
-                    public void onViewProof(String path) {
-                        showProofDialog(path);
-                    }
-                });
-
-        rv.setLayoutManager(new LinearLayoutManager(this));
-        rv.setAdapter(adapter);
-
-        ChipGroup chipGroup = findViewById(R.id.chipGroupFilter);
-
-        chipGroup.setOnCheckedStateChangeListener((group, ids) -> {
-            if (ids.isEmpty()) return;
-
-            int id = ids.get(0);
-
-            if (id == R.id.chipPending) {
-                currentFilter = Booking.STATUS_MENUNGGU_KONFIRMASI;
-            } else if (id == R.id.chipConfirmed) {
-                currentFilter = Booking.STATUS_DIKONFIRMASI;
-            } else if (id == R.id.chipFinished) {
-                currentFilter = Booking.STATUS_SELESAI;
-            } else {
-                currentFilter = "ALL";
-            }
-
-            loadBookings();
-        });
-    }
-
-    @Override
-    protected void onResume() {
-        super.onResume();
-        autoCompleteExpiredBookings();
-        loadBookings();
-    }
-
-    private void autoCompleteExpiredBookings() {
-        int ownerId = session.getUserId();
-        List<Booking> all = db.bookingDao().getByOwner(ownerId);
-        long now = System.currentTimeMillis();
-
-        for (Booking b : all) {
-            if (Booking.STATUS_DIKONFIRMASI.equals(b.status)
-                    && now > b.checkOut) {
-
-                b.status = Booking.STATUS_SELESAI;
-                db.bookingDao().update(b);
-            }
+            finish();
+            return;
         }
     }
 
-    private void loadBookings() {
-        int ownerId = session.getUserId();
-        List<Booking> all = db.bookingDao().getByOwner(ownerId);
-        List<Booking> filtered = new ArrayList<>();
+    private void initViews() {
+        rvBookings = findViewById(R.id.rvBookings);
+        layoutEmpty = findViewById(R.id.layoutEmpty);
 
-        for (Booking b : all) {
-            if ("ALL".equals(currentFilter)
-                    || currentFilter.equals(b.status)) {
-                filtered.add(b);
+        chipGroupFilter = findViewById(R.id.chipGroupFilter);
+
+        chipPending = findViewById(R.id.chipPending);
+        chipConfirmed = findViewById(R.id.chipConfirmed);
+        chipFinished = findViewById(R.id.chipFinished);
+        chipAll = findViewById(R.id.chipAll);
+
+        btnBack = findViewById(R.id.btnBack);
+        btnScanCheckIn = findViewById(R.id.btnScanCheckIn);
+    }
+
+    private void setupRecyclerView() {
+        adapter = new OwnerBookingAdapter(this, this);
+
+        rvBookings.setLayoutManager(
+                new LinearLayoutManager(this)
+        );
+
+        rvBookings.setAdapter(adapter);
+    }
+
+    private void setupFilters() {
+
+        chipGroupFilter.setSingleSelection(true);
+        chipGroupFilter.setSelectionRequired(true);
+
+        chipGroupFilter.setOnCheckedStateChangeListener(
+                (group, checkedIds) -> {
+
+                    if (checkedIds == null || checkedIds.isEmpty()) {
+                        return;
+                    }
+
+                    int selectedId = checkedIds.get(0);
+
+                    if (selectedId == R.id.chipPending) {
+                        currentFilter = "MENUNGGU_KONFIRMASI";
+
+                    } else if (selectedId == R.id.chipConfirmed) {
+                        currentFilter = "DIKONFIRMASI";
+
+                    } else if (selectedId == R.id.chipFinished) {
+                        currentFilter = "SELESAI";
+
+                    } else if (selectedId == R.id.chipAll) {
+                        currentFilter = "SEMUA";
+                    }
+
+                    applyFilter();
+                }
+        );
+
+        // Filter awal ketika halaman dibuka.
+        chipPending.setChecked(true);
+    }
+
+    private void setupButtons() {
+
+        if (btnBack != null) {
+            btnBack.setOnClickListener(v -> finish());
+        }
+
+        if (btnScanCheckIn != null) {
+            btnScanCheckIn.setOnClickListener(v -> {
+
+                if (!session.isLoggedIn()) {
+                    Toast.makeText(
+                            this,
+                            "Silakan login kembali.",
+                            Toast.LENGTH_SHORT
+                    ).show();
+
+                    return;
+                }
+
+                Intent intent = new Intent(
+                        OwnerBookingsActivity.this,
+                        ScanCheckInActivity.class
+                );
+
+                startActivity(intent);
+            });
+        }
+    }
+
+    private String getAuthorizationToken() {
+
+        if (session == null || !session.isLoggedIn()) {
+            return "";
+        }
+
+        String token = session.getToken();
+
+        if (token == null || token.trim().isEmpty()) {
+            return "";
+        }
+
+        token = token.trim();
+
+        if (token.regionMatches(true, 0, "Bearer ", 0, 7)) {
+            return token;
+        }
+
+        return "Bearer " + token;
+    }
+
+    private void loadOwnerPayments() {
+
+        String token = getAuthorizationToken();
+
+        if (token.isEmpty()) {
+            Toast.makeText(
+                    this,
+                    "Token login tidak ditemukan. Silakan login kembali.",
+                    Toast.LENGTH_LONG
+            ).show();
+
+            return;
+        }
+
+        if (paymentsCall != null) {
+            paymentsCall.cancel();
+        }
+
+        paymentsCall = apiService.getOwnerPayments(token);
+
+        paymentsCall.enqueue(new Callback<PaymentListResponse>() {
+
+            @Override
+            public void onResponse(
+                    @NonNull Call<PaymentListResponse> call,
+                    @NonNull Response<PaymentListResponse> response
+            ) {
+
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+
+                if (response.isSuccessful()
+                        && response.body() != null
+                        && response.body().success) {
+
+                    allPayments.clear();
+
+                    if (response.body().payments != null) {
+                        allPayments.addAll(
+                                response.body().payments
+                        );
+                    }
+
+                    applyFilter();
+
+                } else {
+
+                    showLoadError(
+                            getErrorMessage(
+                                    response,
+                                    "Gagal mengambil data pesanan."
+                            )
+                    );
+                }
+            }
+
+            @Override
+            public void onFailure(
+                    @NonNull Call<PaymentListResponse> call,
+                    @NonNull Throwable t
+            ) {
+
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+
+                if (call.isCanceled()) {
+                    return;
+                }
+
+                showLoadError(
+                        "Koneksi gagal: " + t.getMessage()
+                );
+            }
+        });
+    }
+
+    private void applyFilter() {
+
+        List<PaymentListResponse.PaymentData> filtered =
+                new ArrayList<>();
+
+        for (PaymentListResponse.PaymentData item : allPayments) {
+
+            if (item == null) {
+                continue;
+            }
+
+            String bookingStatus = item.booking_status;
+
+            if (bookingStatus == null) {
+                continue;
+            }
+
+            if ("SEMUA".equals(currentFilter)
+                    || currentFilter.equals(bookingStatus)) {
+
+                filtered.add(item);
             }
         }
 
         adapter.setItems(filtered);
 
-        boolean empty = filtered.isEmpty();
+        boolean isEmpty = filtered.isEmpty();
 
         layoutEmpty.setVisibility(
-                empty ? View.VISIBLE : View.GONE);
-
-        rv.setVisibility(
-                empty ? View.GONE : View.VISIBLE);
-    }
-
-    private void startQrScanner() {
-
-        GmsBarcodeScannerOptions options =
-                new GmsBarcodeScannerOptions.Builder()
-                        .setBarcodeFormats(Barcode.FORMAT_QR_CODE)
-                        .enableAutoZoom()
-                        .build();
-
-        GmsBarcodeScanning.getClient(this, options)
-                .startScan()
-                .addOnSuccessListener(barcode -> {
-                    String value = barcode.getRawValue();
-                    handleScannedQr(value);
-                })
-                .addOnCanceledListener(() ->
-                        Toast.makeText(
-                                this,
-                                "Pemindaian dibatalkan",
-                                Toast.LENGTH_SHORT
-                        ).show())
-                .addOnFailureListener(e ->
-                        Toast.makeText(
-                                this,
-                                "Gagal memindai QR: " + e.getMessage(),
-                                Toast.LENGTH_LONG
-                        ).show());
-    }
-
-    private void handleScannedQr(String raw) {
-
-        if (raw == null) {
-            showScanError("QR tidak berisi data.");
-            return;
-        }
-
-        String[] parts = raw.split("\\|");
-
-        if (parts.length != 3 || !"STAYSYNC".equals(parts[0])) {
-            showScanError("QR bukan QR check-in StaySync.");
-            return;
-        }
-
-        String orderCode = parts[1];
-        int bookingId;
-
-        try {
-            bookingId = Integer.parseInt(parts[2]);
-        } catch (NumberFormatException e) {
-            showScanError("ID pesanan pada QR tidak valid.");
-            return;
-        }
-
-        Booking booking = db.bookingDao().getById(bookingId);
-
-        if (booking == null
-                || !Booking.code(booking).equals(orderCode)) {
-            showScanError("Pesanan tidak ditemukan atau QR tidak valid.");
-            return;
-        }
-
-        Property property =
-                db.propertyDao().getById(booking.propertyId);
-
-        if (property == null
-                || property.ownerId != session.getUserId()) {
-            showScanError("Pesanan bukan milik properti Anda.");
-            return;
-        }
-
-        // Validasi pembayaran
-        Payment payment = db.paymentDao().getByBooking(booking.id);
-
-        if (payment == null
-                || !Payment.STATUS_DITERIMA.equals(payment.status)) {
-            showScanError("Pembayaran belum diterima. Check-in ditolak.");
-            return;
-        }
-
-        // Validasi status booking
-        if (!Booking.STATUS_DIKONFIRMASI.equals(booking.status)) {
-            showScanError("Pesanan belum dikonfirmasi atau sudah selesai.");
-            return;
-        }
-
-        // Cek apakah sudah check-in
-        if (isAlreadyCheckedIn(booking.id)) {
-            showScanError("Pesanan ini sudah check-in sebelumnya.");
-            return;
-        }
-
-        showCheckInDialog(booking, property);
-    }
-
-    private boolean isAlreadyCheckedIn(int bookingId) {
-
-        Set<String> ids = checkInPrefs.getStringSet(
-                "checked_in_ids", new HashSet<>());
-
-        return ids != null
-                && ids.contains(String.valueOf(bookingId));
-    }
-
-    private void saveCheckIn(int bookingId) {
-
-        Set<String> oldIds = checkInPrefs.getStringSet(
-                "checked_in_ids", new HashSet<>());
-
-        Set<String> newIds = oldIds == null
-                ? new HashSet<>()
-                : new HashSet<>(oldIds);
-
-        newIds.add(String.valueOf(bookingId));
-
-        checkInPrefs.edit()
-                .putStringSet("checked_in_ids", newIds)
-                .apply();
-    }
-
-
-    private void showCheckInDialog(
-            Booking booking, Property property) {
-
-        User guest = db.userDao().getById(booking.guestId);
-        RoomUnit room = db.roomUnitDao().getById(booking.roomId);
-
-        int navy = Color.rgb(43, 58, 103);
-        int blue = Color.rgb(108, 143, 232);
-        int gray = Color.rgb(115, 126, 150);
-
-        Dialog dialog = new Dialog(this);
-        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
-
-        // Container utama
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(24), dp(24), dp(24), dp(20));
-
-        GradientDrawable background = new GradientDrawable();
-        background.setColor(Color.WHITE);
-        background.setCornerRadius(dp(24));
-        root.setBackground(background);
-
-        // Scroll agar tetap aman di layar kecil
-        ScrollView scrollView = new ScrollView(this);
-        scrollView.setFillViewport(false);
-
-        LinearLayout content = new LinearLayout(this);
-        content.setOrientation(LinearLayout.VERTICAL);
-
-        // Header
-        TextView title = new TextView(this);
-        title.setText("Verifikasi Check-in");
-        title.setTextSize(21);
-        title.setTextColor(navy);
-        title.setTypeface(null, Typeface.BOLD);
-
-        TextView subtitle = new TextView(this);
-        subtitle.setText("Periksa informasi tamu sebelum mengonfirmasi kehadiran.");
-        subtitle.setTextSize(13);
-        subtitle.setTextColor(gray);
-        subtitle.setPadding(0, dp(6), 0, dp(20));
-
-        content.addView(title);
-        content.addView(subtitle);
-
-        // Informasi booking
-        LinearLayout infoCard = new LinearLayout(this);
-        infoCard.setOrientation(LinearLayout.VERTICAL);
-        infoCard.setPadding(dp(16), dp(8), dp(16), dp(8));
-
-        GradientDrawable infoBackground = new GradientDrawable();
-        infoBackground.setColor(Color.rgb(246, 248, 253));
-        infoBackground.setCornerRadius(dp(16));
-        infoCard.setBackground(infoBackground);
-
-        infoCard.addView(makeDetail("Kode pesanan",
-                Booking.code(booking)));
-
-        infoCard.addView(makeDetail("Nama tamu",
-                guest != null ? guest.name : "-"));
-
-        infoCard.addView(makeDetail("Penginapan",
-                property.name));
-
-        infoCard.addView(makeDetail("Kamar",
-                room != null ? room.name : "-"));
-
-        infoCard.addView(makeDetail("Tanggal menginap",
-                com.example.staysync.utils.DateUtil.format(booking.checkIn)
-                        + " - "
-                        + com.example.staysync.utils.DateUtil.format(
-                        booking.checkOut)));
-
-        content.addView(infoCard);
-
-        scrollView.addView(content);
-        root.addView(scrollView);
-
-        // Jarak sebelum tombol
-        View spacer = new View(this);
-        root.addView(spacer, new LinearLayout.LayoutParams(
-                1, dp(20)));
-
-        // Tombol aksi
-        LinearLayout actions = new LinearLayout(this);
-        actions.setOrientation(LinearLayout.HORIZONTAL);
-        actions.setGravity(Gravity.END);
-
-        Button cancel = new Button(this);
-        cancel.setText("Batal");
-        cancel.setTextSize(13);
-        cancel.setTextColor(navy);
-        cancel.setAllCaps(false);
-        cancel.setTypeface(null, Typeface.BOLD);
-        cancel.setPadding(dp(18), 0, dp(18), 0);
-
-        GradientDrawable cancelBackground = new GradientDrawable();
-        cancelBackground.setColor(Color.rgb(240, 243, 250));
-        cancelBackground.setCornerRadius(dp(12));
-        cancel.setBackground(cancelBackground);
-
-        Button confirm = new Button(this);
-        confirm.setText("Tandai Hadir");
-        confirm.setTextSize(13);
-        confirm.setTextColor(Color.WHITE);
-        confirm.setAllCaps(false);
-        confirm.setTypeface(null, Typeface.BOLD);
-        confirm.setPadding(dp(18), 0, dp(18), 0);
-
-        GradientDrawable confirmBackground = new GradientDrawable(
-                GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[]{
-                        Color.rgb(75, 119, 220),
-                        Color.rgb(108, 143, 232)
-                }
+                isEmpty ? View.VISIBLE : View.GONE
         );
-        confirmBackground.setCornerRadius(dp(12));
-        confirm.setBackground(confirmBackground);
 
-        cancel.setOnClickListener(v -> dialog.dismiss());
+        rvBookings.setVisibility(
+                isEmpty ? View.GONE : View.VISIBLE
+        );
+    }
 
-        confirm.setOnClickListener(v -> {
+    private void showLoadError(String message) {
 
-            if (isAlreadyCheckedIn(booking.id)) {
-                dialog.dismiss();
-                showScanError("Pesanan ini sudah check-in sebelumnya.");
-                return;
+        Toast.makeText(
+                this,
+                message,
+                Toast.LENGTH_LONG
+        ).show();
+
+        // Data sebelumnya tetap ditampilkan jika tersedia.
+        applyFilter();
+    }
+
+    @Override
+    public void onConfirm(
+            PaymentListResponse.PaymentData item
+    ) {
+
+        if (item == null) {
+            return;
+        }
+
+        new AlertDialog.Builder(this)
+                .setTitle("Konfirmasi Pembayaran")
+                .setMessage(
+                        "Terima pembayaran untuk Booking #"
+                                + item.booking_id + "?"
+                )
+                .setNegativeButton("Batal", null)
+                .setPositiveButton(
+                        "Konfirmasi",
+                        (dialog, which) ->
+                                decidePayment(
+                                        item.payment_id,
+                                        "DITERIMA"
+                                )
+                )
+                .show();
+    }
+
+    @Override
+    public void onReject(
+            PaymentListResponse.PaymentData item
+    ) {
+
+        if (item == null) {
+            return;
+        }
+
+        new AlertDialog.Builder(this)
+                .setTitle("Tolak Pembayaran")
+                .setMessage(
+                        "Apakah kamu yakin ingin menolak pembayaran "
+                                + "Booking #" + item.booking_id + "?"
+                )
+                .setNegativeButton("Batal", null)
+                .setPositiveButton(
+                        "Tolak",
+                        (dialog, which) ->
+                                decidePayment(
+                                        item.payment_id,
+                                        "DITOLAK"
+                                )
+                )
+                .show();
+    }
+
+    private void decidePayment(
+            int paymentId,
+            String decision
+    ) {
+
+        if (paymentId <= 0) {
+            Toast.makeText(
+                    this,
+                    "ID pembayaran tidak valid.",
+                    Toast.LENGTH_SHORT
+            ).show();
+
+            return;
+        }
+
+        String token = getAuthorizationToken();
+
+        if (token.isEmpty()) {
+            return;
+        }
+
+        RequestBody paymentIdBody = RequestBody.create(
+                MediaType.parse("text/plain"),
+                String.valueOf(paymentId)
+        );
+
+        RequestBody decisionBody = RequestBody.create(
+                MediaType.parse("text/plain"),
+                decision
+        );
+
+        apiService.decidePayment(
+                token,
+                paymentIdBody,
+                decisionBody
+        ).enqueue(new Callback<ApiMessageResponse>() {
+
+            @Override
+            public void onResponse(
+                    @NonNull Call<ApiMessageResponse> call,
+                    @NonNull Response<ApiMessageResponse> response
+            ) {
+
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+
+                ApiMessageResponse result = response.body();
+
+                if (response.isSuccessful()
+                        && result != null
+                        && result.success) {
+
+                    Toast.makeText(
+                            OwnerBookingsActivity.this,
+                            result.message != null
+                                    ? result.message
+                                    : "Status pembayaran berhasil diperbarui.",
+                            Toast.LENGTH_LONG
+                    ).show();
+
+                    if ("DITERIMA".equals(decision)) {
+                        chipConfirmed.setChecked(true);
+                    }
+
+                    loadOwnerPayments();
+
+                } else {
+
+                    showApiError(
+                            response,
+                            "Gagal memproses pembayaran."
+                    );
+                }
             }
 
-            saveCheckIn(booking.id);
-            dialog.dismiss();
+            @Override
+            public void onFailure(
+                    @NonNull Call<ApiMessageResponse> call,
+                    @NonNull Throwable t
+            ) {
+
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+
+                if (call.isCanceled()) {
+                    return;
+                }
+
+                Toast.makeText(
+                        OwnerBookingsActivity.this,
+                        "Koneksi gagal: " + t.getMessage(),
+                        Toast.LENGTH_LONG
+                ).show();
+            }
+        });
+    }
+
+    @Override
+    public void onMarkFinished(
+            PaymentListResponse.PaymentData item
+    ) {
+
+        if (item == null) {
+            return;
+        }
+
+        new AlertDialog.Builder(this)
+                .setTitle("Selesaikan Booking")
+                .setMessage(
+                        "Tandai Booking #" + item.booking_id
+                                + " sebagai selesai?"
+                )
+                .setNegativeButton("Batal", null)
+                .setPositiveButton(
+                        "Ya, Selesaikan",
+                        (dialog, which) ->
+                                completeBooking(item.booking_id)
+                )
+                .show();
+    }
+
+    private void completeBooking(int bookingId) {
+
+        if (bookingId <= 0) {
+            return;
+        }
+
+        String token = getAuthorizationToken();
+
+        if (token.isEmpty()) {
+            return;
+        }
+
+        RequestBody bookingIdBody = RequestBody.create(
+                MediaType.parse("text/plain"),
+                String.valueOf(bookingId)
+        );
+
+        apiService.completeBooking(
+                token,
+                bookingIdBody
+        ).enqueue(new Callback<ApiMessageResponse>() {
+
+            @Override
+            public void onResponse(
+                    @NonNull Call<ApiMessageResponse> call,
+                    @NonNull Response<ApiMessageResponse> response
+            ) {
+
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+
+                ApiMessageResponse result = response.body();
+
+                if (response.isSuccessful()
+                        && result != null
+                        && result.success) {
+
+                    Toast.makeText(
+                            OwnerBookingsActivity.this,
+                            result.message != null
+                                    ? result.message
+                                    : "Booking berhasil diselesaikan.",
+                            Toast.LENGTH_LONG
+                    ).show();
+
+                    loadOwnerPayments();
+
+                } else {
+
+                    showApiError(
+                            response,
+                            "Gagal menyelesaikan booking."
+                    );
+                }
+            }
+
+            @Override
+            public void onFailure(
+                    @NonNull Call<ApiMessageResponse> call,
+                    @NonNull Throwable t
+            ) {
+
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+
+                if (call.isCanceled()) {
+                    return;
+                }
+
+                Toast.makeText(
+                        OwnerBookingsActivity.this,
+                        "Koneksi gagal: " + t.getMessage(),
+                        Toast.LENGTH_LONG
+                ).show();
+            }
+        });
+    }
+
+    @Override
+    public void onViewProof(String path) {
+
+        if (path == null || path.trim().isEmpty()) {
 
             Toast.makeText(
                     this,
-                    "Check-in " + Booking.code(booking)
-                            + " berhasil dicatat.",
-                    Toast.LENGTH_LONG
+                    "Bukti pembayaran tidak tersedia.",
+                    Toast.LENGTH_SHORT
             ).show();
 
-            loadBookings();
-        });
-
-        LinearLayout.LayoutParams cancelParams =
-                new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.WRAP_CONTENT,
-                        dp(48));
-
-        cancelParams.setMarginEnd(dp(10));
-
-        LinearLayout.LayoutParams confirmParams =
-                new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.WRAP_CONTENT,
-                        dp(48));
-
-        actions.addView(cancel, cancelParams);
-        actions.addView(confirm, confirmParams);
-
-        root.addView(actions);
-
-        dialog.setContentView(root);
-        dialog.setCancelable(false);
-
-        if (dialog.getWindow() != null) {
-            dialog.getWindow().setBackgroundDrawable(
-                    new ColorDrawable(Color.TRANSPARENT));
+            return;
         }
 
-        dialog.show();
+        String imageUrl = makeProofUrl(path);
 
-        if (dialog.getWindow() != null) {
+        ImageView imageView = new ImageView(this);
 
-            int width = (int) (getResources()
-                    .getDisplayMetrics().widthPixels * 0.90);
+        imageView.setAdjustViewBounds(true);
+        imageView.setScaleType(ImageView.ScaleType.FIT_CENTER);
 
-            dialog.getWindow().setBackgroundDrawable(
-                    new ColorDrawable(Color.TRANSPARENT));
+        int padding = (int) (12 * getResources()
+                .getDisplayMetrics().density);
 
-            dialog.getWindow().setLayout(
-                    width,
-                    ViewGroup.LayoutParams.WRAP_CONTENT
-            );
+        FrameLayout container = new FrameLayout(this);
 
-            android.view.WindowManager.LayoutParams params =
-                    dialog.getWindow().getAttributes();
-
-            params.dimAmount = 0.65f;
-            params.gravity = Gravity.CENTER;
-
-            dialog.getWindow().setAttributes(params);
-            dialog.getWindow().addFlags(
-                    WindowManager.LayoutParams.FLAG_DIM_BEHIND);
-        }
-    }
-
-    private TextView createDetailView(
-            TextView labelView, TextView valueView) {
-
-        TextView result = new TextView(this);
-        result.setText(labelView.getText() + "\n" + valueView.getText());
-        result.setTextSize(14);
-        result.setTextColor(Color.rgb(43, 58, 103));
-        result.setPadding(0, dp(9), 0, dp(9));
-        return result;
-    }
-
-    private TextView makeDetail(String label, String value) {
-
-        LinearLayout container = new LinearLayout(this);
-        container.setOrientation(LinearLayout.VERTICAL);
-        container.setPadding(0, dp(9), 0, dp(9));
-
-        TextView labelView = new TextView(this);
-        labelView.setText(label);
-        labelView.setTextSize(12);
-        labelView.setTextColor(Color.rgb(125, 137, 160));
-
-        TextView valueView = new TextView(this);
-        valueView.setText(value);
-        valueView.setTextSize(15);
-        valueView.setTextColor(Color.rgb(43, 58, 103));
-        valueView.setTypeface(null, Typeface.BOLD);
-        valueView.setPadding(0, dp(3), 0, 0);
-
-        container.addView(labelView);
-        container.addView(valueView);
-
-        // Menggunakan TextView sebagai return type
-        TextView result = new TextView(this);
-        result.setVisibility(View.GONE);
-
-        container.setTag(result);
-
-        return createDetailView(labelView, valueView);
-    }
-
-    private void showScanError(String message) {
-
-        DialogUtil.showAlert(
-                this,
-                "Check-in tidak dapat diproses",
-                message,
-                null
+        container.setPadding(
+                padding,
+                padding,
+                padding,
+                padding
         );
-    }
 
-    private int dp(float value) {
-        return (int) (value * getResources()
-                .getDisplayMetrics().density + 0.5f);
-    }
+        container.addView(
+                imageView,
+                new FrameLayout.LayoutParams(
+                        FrameLayout.LayoutParams.MATCH_PARENT,
+                        FrameLayout.LayoutParams.WRAP_CONTENT,
+                        Gravity.CENTER
+                )
+        );
 
-    private void showProofDialog(String path) {
-
-        Dialog dialog = new Dialog(this);
-        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
-
-        ImageView img = new ImageView(this);
-        img.setScaleType(ImageView.ScaleType.FIT_CENTER);
-
-        int size = (int) (getResources()
-                .getDisplayMetrics().widthPixels * 0.85);
-
-        dialog.setContentView(
-                img,
-                new ViewGroup.LayoutParams(size, size));
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("Bukti Pembayaran")
+                .setView(container)
+                .setPositiveButton("Tutup", null)
+                .create();
 
         Glide.with(this)
-                .load(new File(path))
-                .into(img);
-
-        if (dialog.getWindow() != null) {
-            dialog.getWindow().setBackgroundDrawable(
-                    new ColorDrawable(Color.TRANSPARENT));
-        }
+                .load(imageUrl)
+                .placeholder(R.drawable.ic_image_placeholder)
+                .error(R.drawable.ic_image_placeholder)
+                .into(imageView);
 
         dialog.show();
+    }
+
+    private String makeProofUrl(String path) {
+
+        String value = path.trim();
+
+        if (value.startsWith("http://")
+                || value.startsWith("https://")) {
+            return value;
+        }
+
+        if (value.startsWith("/")) {
+            value = value.substring(1);
+        }
+
+        return BASE_URL + value;
+    }
+
+    private String getErrorMessage(
+            Response<?> response,
+            String defaultMessage
+    ) {
+
+        try {
+            if (response.errorBody() != null) {
+
+                String errorJson = response.errorBody().string();
+
+                JSONObject json = new JSONObject(errorJson);
+
+                if (json.has("message")) {
+                    return json.getString("message");
+                }
+            }
+
+        } catch (Exception ignored) {
+            // Gunakan pesan default.
+        }
+
+        return defaultMessage + " (HTTP " + response.code() + ")";
+    }
+
+    private void showApiError(
+            Response<ApiMessageResponse> response,
+            String defaultMessage
+    ) {
+
+        String message = defaultMessage;
+
+        try {
+            if (response.errorBody() != null) {
+
+                String errorJson = response.errorBody().string();
+
+                JSONObject json = new JSONObject(errorJson);
+
+                if (json.has("message")) {
+                    message = json.getString("message");
+                }
+
+            } else if (response.body() != null
+                    && response.body().message != null) {
+
+                message = response.body().message;
+            }
+
+        } catch (Exception ignored) {
+            // Gunakan pesan default.
+        }
+
+        Toast.makeText(
+                this,
+                message + " (HTTP " + response.code() + ")",
+                Toast.LENGTH_LONG
+        ).show();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+
+        if (adapter != null
+                && session != null
+                && session.isLoggedIn()) {
+
+            loadOwnerPayments();
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+
+        if (paymentsCall != null) {
+            paymentsCall.cancel();
+        }
     }
 }

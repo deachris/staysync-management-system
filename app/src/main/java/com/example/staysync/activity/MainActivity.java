@@ -9,6 +9,15 @@ import android.view.View;
 
 import com.example.staysync.R;
 import com.example.staysync.utils.SessionManager;
+import android.widget.Toast;
+
+import com.example.staysync.network.ApiClient;
+import com.example.staysync.network.ApiService;
+import com.example.staysync.network.PropertyListResponse;
+
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
 
 public class MainActivity extends BaseActivity {
 
@@ -20,10 +29,63 @@ public class MainActivity extends BaseActivity {
     private Runnable navigationRunnable;
     private boolean hasNavigated = false;
 
+    private void testServerConnection() {
+
+        ApiService apiService = ApiClient.getClient()
+                .create(ApiService.class);
+
+        Call<PropertyListResponse> call =
+                apiService.getProperties();
+
+        call.enqueue(new Callback<PropertyListResponse>() {
+
+            @Override
+            public void onResponse(
+                    Call<PropertyListResponse> call,
+                    Response<PropertyListResponse> response) {
+
+                if (response.isSuccessful()
+                        && response.body() != null
+                        && response.body().success) {
+
+                    int total = response.body().total;
+
+                    Toast.makeText(
+                            MainActivity.this,
+                            "Server terhubung! Total properti: " + total,
+                            Toast.LENGTH_LONG
+                    ).show();
+
+                } else {
+
+                    Toast.makeText(
+                            MainActivity.this,
+                            "Server merespons, tetapi data gagal dibaca. HTTP: "
+                                    + response.code(),
+                            Toast.LENGTH_LONG
+                    ).show();
+                }
+            }
+
+            @Override
+            public void onFailure(
+                    Call<PropertyListResponse> call,
+                    Throwable t) {
+
+                Toast.makeText(
+                        MainActivity.this,
+                        "Koneksi gagal: " + t.getMessage(),
+                        Toast.LENGTH_LONG
+                ).show();
+            }
+        });
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
+        testServerConnection();
 
         View splashGroup = findViewById(R.id.splashContentGroup);
 
